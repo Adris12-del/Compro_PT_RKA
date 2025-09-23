@@ -1,95 +1,189 @@
 <x-guest-layout>
-        <!-- Logo -->
-        <div class="flex justify-center mb-6">
-            <img src="{{ asset('image/image.png') }}" alt="Logo" class="h-16 w-auto">
-        </div>   
-
-        <!-- Title -->
-        <h2 class="text-2xl font-semibold text-center text-gray-800 mb-0 animate-fade-in-up leading-snug">
-            Selamat Datang
-        </h2>
-
-        <!-- Session Status -->
-        <x-auth-session-status class="mb-4 w-full max-w-md" :status="session('status')" />
-
-        <!-- Form Login -->
-        <form method="POST" action="{{ route('login') }}" class="w-full max-w-md space-y-4 bg-white p-5 rounded-xl shadow-sm">
-            @csrf
-
-            <!-- Email -->
-            <div class="space-y-1">
-                <x-input-label for="email" :value="__('Email')" />
-                <x-text-input
-                    id="email"
-                    class="block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg"
-                    type="email"
-                    name="email"
-                    :value="old('email')"
-                    required
-                    autofocus
-                />
-                <x-input-error :messages="$errors->get('email')" />
+    <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-md w-full space-y-8">
+            <!-- Header Section -->
+            <div class="text-center">
+                <div class="mx-auto h-16 w-16 flex items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 shadow-lg">
+                    <x-authentication-card-logo class="w-8 h-8 text-white" />
+                </div>
+                <h2 class="mt-6 text-3xl font-bold text-gray-900">Welcome back</h2>
+                <p class="mt-2 text-sm text-gray-600">Please sign in to your account</p>
             </div>
 
-            <!-- Password -->
-            <div class="space-y-1">
-                <x-input-label for="password" :value="__('Password')" />
-                <x-text-input
-                    id="password"
-                    class="block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg"
-                    type="password"
-                    name="password"
-                    required
-                />
-                <x-input-error :messages="$errors->get('password')" />
+            <!-- Main Form Card -->
+            <div class="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
+                <x-validation-errors class="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700" />
+
+                @session('status')
+                    <div class="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
+                        {{ $value }}
+                    </div>
+                @endsession
+
+                <form method="POST" action="{{ route('login') }}" class="space-y-6">
+                    @csrf
+
+                    <!-- Email Field -->
+                    <div class="space-y-2">
+                        <x-label for="email" value="{{ __('Email address') }}" class="text-sm font-semibold text-gray-700" />
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
+                                </svg>
+                            </div>
+                            <x-input id="email" 
+                                     class="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-gray-50 focus:bg-white" 
+                                     type="email" 
+                                     name="email" 
+                                     :value="old('email')" 
+                                     required autofocus 
+                                     autocomplete="username"
+                                     placeholder="Enter your email" />
+                        </div>
+                    </div>
+
+                    <!-- Password Field with Enhanced Toggle -->
+                    <div class="space-y-2">
+                        <x-label for="password" value="{{ __('Password') }}" class="text-sm font-semibold text-gray-700" />
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                </svg>
+                            </div>
+                            <x-input id="password" 
+                                     class="block w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-gray-50 focus:bg-white" 
+                                     type="password" 
+                                     name="password" 
+                                     required 
+                                     autocomplete="current-password"
+                                     placeholder="Enter your password" />
+
+                            <!-- Enhanced Password Toggle -->
+                            <button type="button" 
+                                    class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 focus:outline-none focus:text-blue-500 transition-colors duration-200"
+                                    onclick="togglePassword()">
+                                <svg id="eyeOpen" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                <svg id="eyeClosed" class="h-5 w-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.481-2.139m1.138-1.138A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.542 7a9.97 9.97 0 01-.826 1.874m-1.138 1.138L19.07 19.07M3 3l18 18" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Remember Me -->
+                    <div class="flex items-center justify-between">
+                        <label for="remember_me" class="flex items-center">
+                            <x-checkbox id="remember_me" 
+                                        name="remember" 
+                                        class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 focus:ring-2" />
+                            <span class="ml-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
+                        </label>
+
+                        @if (Route::has('password.request'))
+                            <a class="text-sm font-medium text-blue-600 hover:text-blue-500 focus:outline-none focus:underline transition-colors duration-200" 
+                               href="{{ route('password.request') }}">
+                                {{ __('Forgot password?') }}
+                            </a>
+                        @endif
+                    </div>
+
+                    <!-- Login Button -->
+                    <div>
+                        <button type="submit"
+                                class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-semibold rounded-lg text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-200 transform hover:scale-[1.02] shadow-lg hover:shadow-xl">
+                            <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                                <svg class="h-5 w-5 text-blue-300 group-hover:text-blue-200" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                            {{ __('Sign in') }}
+                        </button>
+                    </div>
+                </form>
             </div>
-
-            <!-- Remember + Forgot -->
-            <div class="flex items-center justify-between">
-                <label for="remember_me" class="inline-flex items-center">
-                    <input id="remember_me" type="checkbox"
-                        class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
-                        name="remember"
-                    />
-                    <span class="ml-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
-                </label>
-
-                @if (Route::has('password.request'))
-                    <a class="text-sm text-indigo-600 hover:underline" href="{{ route('password.request') }}">
-                        {{ __('Forgot your password?') }}
-                    </a>
-                @endif
-            </div>
-
-            <!-- Button Login -->
-            <x-primary-button class="w-full py-2 text-sm transition-transform hover:scale-[1.02]">
-                {{ __('Log in') }}
-            </x-primary-button>
-        </form>
-
-        <!-- Divider -->
-        <div class="flex items-center w-full max-w-md my-4">
-            <hr class="flex-1 border-gray-300" />
-            <span class="px-3 text-gray-400 text-sm">atau</span>
-            <hr class="flex-1 border-gray-300" />
-        </div>
-
-        <!-- Login Google -->
-        <a href="{{ route('auth.google') }}"
-           class="w-full max-w-md inline-flex items-center justify-center py-2 rounded-lg bg-white border border-gray-300 shadow-sm transition-transform hover:scale-[1.02]">
-            <svg class="w-5 h-5 mr-2" viewBox="0 0 533.5 544.3" xmlns="http://www.w3.org/2000/svg">
-                <path d="M533.5 278.4c0-18.5-1.5-36.4-4.3-53.7H272v101.7h146.9c-6.4 34.5-25.2 63.7-53.8 83.5v69.1h87c51.1-47.1 80.4-116.3 80.4-200.6z" fill="#4285F4"/>
-                <path d="M272 544.3c72.4 0 133.3-23.9 177.8-64.9l-87-69.1c-24.2 16.2-55.1 25.8-90.8 25.8-69.7 0-128.9-47.1-150-110.2H32v69.4C76.6 485.3 167.4 544.3 272 544.3z" fill="#34A853"/>
-                <path d="M122 324.8c-5.2-15.7-8.2-32.5-8.2-49.8s3-34.1 8.2-49.8V155.8H32C11.4 195.1 0 237.7 0 272s11.4 76.9 32 116.2l90-63.4z" fill="#FBBC05"/>
-                <path d="M272 107.3c37.3 0 70.8 12.8 97.1 37.9l72.9-72.9C405.3 32.6 344.4 0 272 0 167.4 0 76.6 59 32 155.8l90 69.4c21.1-63.1 80.3-110.2 150-110.2z" fill="#EA4335"/>
+ <!-- Back to Home Button -->
+    <a href="{{ url('/') }}"
+       class="group relative w-full flex justify-center py-3 px-4 border border-gray-300 text-sm font-semibold rounded-lg text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-300 transition-all duration-200 transform hover:scale-[1.02] shadow-md hover:shadow-lg">
+        <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+            <svg class="h-5 w-5 text-gray-400 group-hover:text-gray-600" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 19l-7-7h4V4h6v8h4l-7 7z" clip-rule="evenodd" />
             </svg>
-            <span class="font-medium text-gray-700">Login dengan Google</span>
-        </a>
-
-        <!-- Register Link -->
-        <p class="text-center mt-5 text-gray-600 animate-fade-in-up leading-snug text-sm">
-            Belum punya akun?
-            <a href="{{ route('register') }}" class="text-indigo-600 font-medium hover:underline">Daftar</a>
-        </p>
-  
+        </span>
+        {{ __('Back to Home') }}
+    </a>
+            <!-- Footer Section -->
+            @if (Route::has('register'))
+                <div class="text-center">
+                    <p class="text-sm text-gray-600">
+                        Don't have an account?
+                        <a href="{{ route('register') }}"
+                           class="font-semibold text-blue-600 hover:text-blue-500 focus:outline-none focus:underline transition-colors duration-200">
+                            {{ __('Create one here') }}
+                        </a>
+                    </p>
+                </div>
+            @endif
+        </div>
+    </div>
 </x-guest-layout>
+
+<script>
+function togglePassword() {
+    const passwordField = document.getElementById('password');
+    const eyeOpen = document.getElementById('eyeOpen');
+    const eyeClosed = document.getElementById('eyeClosed');
+    
+    if (passwordField.type === 'password') {
+        passwordField.type = 'text';
+        eyeOpen.classList.add('hidden');
+        eyeClosed.classList.remove('hidden');
+    } else {
+        passwordField.type = 'password';
+        eyeOpen.classList.remove('hidden');
+        eyeClosed.classList.add('hidden');
+    }
+}
+
+// Add some enhanced interactions
+document.addEventListener('DOMContentLoaded', function() {
+    // Enhanced focus effects for inputs
+    const inputs = document.querySelectorAll('input[type="email"], input[type="password"]');
+    
+    inputs.forEach(input => {
+        input.addEventListener('focus', function() {
+            this.parentElement.classList.add('ring-2', 'ring-blue-200');
+        });
+        
+        input.addEventListener('blur', function() {
+            this.parentElement.classList.remove('ring-2', 'ring-blue-200');
+        });
+    });
+    
+    // Add loading state to login button
+    const form = document.querySelector('form');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalBtnText = submitBtn.innerHTML;
+    
+    form.addEventListener('submit', function() {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `
+            <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Signing in...
+        `;
+        
+        // Reset after 5 seconds if form submission fails
+        setTimeout(() => {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnText;
+        }, 5000);
+    });
+});
+</script>

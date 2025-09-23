@@ -71,12 +71,7 @@
                                     <i class="fas fa-newspaper w-6"></i> Artikel
                                 </a>
                             </li>
-                            <li>
-                                <a href="{{ route('admin.categories.index') }}"
-                                   class="sidebar-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }} flex items-center gap-x-3 rounded-md p-2 text-sm font-semibold text-blue-200">
-                                    <i class="fas fa-folder w-6"></i> Kategori Blog
-                                </a>
-                            </li>
+                          
                             <li>
                                 <a href="{{ route('admin.comments.index') }}"
                                    class="sidebar-link {{ request()->routeIs('admin.comments.*') ? 'active' : '' }} flex items-center gap-x-3 rounded-md p-2 text-sm font-semibold text-blue-200">
@@ -101,12 +96,7 @@
                                     <i class="fas fa-users w-6"></i> Forum
                                 </a>
                             </li>
-                            <li>
-                                <a href="{{ route('admin.categories.index') }}"
-                                   class="sidebar-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }} flex items-center gap-x-3 rounded-md p-2 text-sm font-semibold text-blue-200">
-                                    <i class="fas fa-list w-6"></i> Kategori Forum
-                                </a>
-                            </li>
+                           
                         </ul>
                     </li>
 

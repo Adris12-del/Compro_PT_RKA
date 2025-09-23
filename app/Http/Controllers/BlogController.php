@@ -1,85 +1,64 @@
-<?
+<?php
+
 namespace App\Http\Controllers;
 
 use App\Models\BlogPost;
-use App\Models\BlogCategory;
-use App\Models\BlogComment;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth; // TAMBAHKAN INI
 
 class BlogController extends Controller
 {
-    public function index(Request $request)
+    public function list(Request $request)
     {
-        $query = BlogPost::published()->with(['author', 'category']);
+        $query = BlogPost::query();
 
-        // Filter by category
-        if ($request->category) {
-            $query->whereHas('category', function ($q) use ($request) {
-                $q->where('slug', $request->category);
-            });
+        switch ($request->get('sort')) {
+            case 'terlama':
+                $query->orderBy('published_at', 'asc');
+                break;
+            case 'populer':
+                $query->withCount('comments')->orderBy('comments_count', 'desc');
+                break;
+            default:
+                $query->orderBy('published_at', 'desc');
         }
 
-        // Search functionality
-        if ($request->search) {
-            $query->where(function ($q) use ($request) {
-                $q->where('judul', 'like', '%' . $request->search . '%')
-                    ->orWhere('excerpt', 'like', '%' . $request->search . '%')
-                    ->orWhere('konten', 'like', '%' . $request->search . '%');
-            });
-        }
+        $posts = $query->paginate(6);
+        return view('sections.blog-list', compact('posts'));
+    }
 
-        $posts = $query->latest('published_at')->paginate(12);
-
-        // Ambil kategori aktif
-        $categories = BlogCategory::active()->orderBy('urutan')->get();
-
-        // Ambil artikel unggulan (featured)
-        $featuredPosts = BlogPost::published()
-            ->orderBy('views_count', 'desc')
-            ->take(5)
-            ->get();
-
-        return view('blog.index', compact('posts', 'categories', 'featuredPosts'));
+    public function index()
+    {
+        $posts = BlogPost::latest('published_at')->paginate(5);
+        return view('sections.blog-index', compact('posts')); // ✅ ubah ke view user
     }
 
     public function show($slug)
     {
-        $post = BlogPost::published()
-            ->with(['author', 'category', 'approvedComments.user', 'approvedComments.approvedReplies.user'])
+        $post = BlogPost::with(['author', 'comments.user'])
             ->where('slug', $slug)
             ->firstOrFail();
 
-        // Increment views
-        $post->incrementViews();
-
-        $relatedPosts = BlogPost::published()
-            ->where('id', '!=', $post->id)
-            ->where('kategori_id', $post->kategori_id)
+        // Ambil artikel lain untuk sidebar "Berita Lainnya"
+        $relatedPosts = BlogPost::where('id', '!=', $post->id)
+            ->latest()
             ->take(4)
             ->get();
 
-        return view('blog.show', compact('post', 'relatedPosts'));
+        return view('sections.blog-show', compact('post', 'relatedPosts'));
     }
+
 
     public function storeComment(Request $request, BlogPost $post)
     {
-        // CARA YANG BENAR UNTUK CEK AUTH
-        if (!Auth::check()) {
-            return redirect()->route('login')->with('error', 'Silakan login untuk mengomentari artikel.');
-        }
-
-        $validated = $request->validate([
-            'konten' => 'required|string|max:1000',
-            'parent_id' => 'nullable|exists:blog_comments,id',
+        $request->validate([
+            'comment' => 'required|string|max:1000',
         ]);
 
-        $validated['post_id'] = $post->id;
-        $validated['user_id'] = Auth::id(); // CARA YANG BENAR
-        $validated['status'] = 'pending'; // Default pending for moderation
+        $post->comments()->create([
+            'user_id' => auth()->id(),
+            'isi' => $request->comment,
+        ]);
 
-        BlogComment::create($validated);
-
-        return back()->with('success', 'Komentar berhasil dikirim! Menunggu persetujuan admin.');
+        return back()->with('success', 'Komentar berhasil ditambahkan!');
     }
 }

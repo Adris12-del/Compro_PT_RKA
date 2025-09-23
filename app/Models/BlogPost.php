@@ -1,53 +1,41 @@
 <?php
-
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 
 class BlogPost extends Model
 {
-    use HasFactory;
-
-    protected $table = 'blog_posts';
-    protected $guarded = []; // Allow mass assignment, or specify $fillable
+    protected $fillable = [
+        'judul',
+        'slug',
+        'excerpt',
+        'isi',
+        'thumbnail',
+        'user_id',
+        'published_at',
+        'status',
+        'category_id'
+    ];
 
     protected $casts = [
         'published_at' => 'datetime',
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
     ];
 
-    // Relasi
-    public function kategori()
+    // Relasi ke penulis
+    public function author()
     {
-        return $this->belongsTo(BlogCategory::class, 'kategori_id');
+        return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function penulis()
-    {
-        return $this->belongsTo(User::class, 'penulis_id');
-    }
-
+    // Relasi ke komentar
     public function comments()
     {
-        return $this->hasMany(BlogComment::class, 'post_id')->where('status', 'approved'); // Hanya approved
+        return $this->hasMany(BlogComment::class);
     }
 
-    // Scope for published posts
-    public function scopePublished($query)
+    // 🔑 Relasi ke kategori (wajib kalau mau pakai with('category'))
+    public function category()
     {
-        return $query->where('status', 'published');
-    }
-
-    // Auto-generate slug if not set
-    protected static function booted()
-    {
-        static::creating(function ($post) {
-            if (empty($post->slug)) {
-                $post->slug = Str::slug($post->judul);
-            }
-        });
+        return $this->belongsTo(Category::class, 'category_id');
     }
 }

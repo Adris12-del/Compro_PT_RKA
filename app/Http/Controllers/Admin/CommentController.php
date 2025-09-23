@@ -3,43 +3,63 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\BlogComment;
 use Illuminate\Http\Request;
 
 class CommentController extends Controller
 {
-    public function index(Request $request)
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
     {
-        $query = BlogComment::with(['post', 'user']);
-
-        if ($request->status) {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->search) {
-            $query->where('konten', 'like', '%' . $request->search . '%');
-        }
-
-        $comments = $query->latest()->paginate(20);
-
-        return view('admin.comments.index', compact('comments'));
+        //
     }
 
-    public function approve(BlogComment $comment)
+    /**
+     * Show the form for creating a new resource.
+     */
+    public function create()
     {
-        $comment->update(['status' => 'approved']);
-        return back()->with('success', 'Komentar berhasil disetujui!');
+        //
     }
 
-    public function reject(BlogComment $comment)
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
     {
-        $comment->update(['status' => 'rejected']);
-        return back()->with('success', 'Komentar berhasil ditolak!');
+        //
     }
 
-    public function destroy(BlogComment $comment)
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $id)
     {
-        $comment->delete();
-        return back()->with('success', 'Komentar berhasil dihapus!');
+        //
+    }
+
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit(string $id)
+    {
+        //
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, string $id)
+    {
+        //
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(string $id)
+    {
+        //
     }
 }

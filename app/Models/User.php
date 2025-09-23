@@ -2,29 +2,41 @@
 
 namespace App\Models;
 
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Fortify\TwoFactorAuthenticatable;
+use Laravel\Jetstream\HasProfilePhoto;
+use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * Basic User Model untuk PT Rekan Kinerja Abadi
- * 
+ * App\Models\User
+ *
  * @property int $id
  * @property string $name
  * @property string $email
- * @property string $role
- * @property string|null $password
- * @property string|null $google_id
- * @property string|null $avatar
- * @property bool $is_active
- * @property \Illuminate\Support\Carbon|null $email_verified_at
- * @property \Illuminate\Support\Carbon|null $last_login_at
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property int $role_id
+ *
+ * @method bool isBannedFromForum()
+ * @method bool canModerateForum()
+ * @method bool isAdmin()
+ * @method bool isModerator()
+ * @method bool isRegularUser()
+ *
+ * @mixin \Illuminate\Database\Eloquent\Builder
  */
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasApiTokens;
+
+    /** @use HasFactory<\Database\Factories\UserFactory> */
+    use HasFactory;
+    use HasProfilePhoto;
+    use Notifiable;
+    use TwoFactorAuthenticatable;
 
     /**
      * The attributes that are mass assignable.
@@ -35,12 +47,24 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'role',
-        'google_id',
-        'avatar',
-        'is_active',
+        'role_id',
+    ];
+    // app/Models/User.php
+    protected $casts = [
+        'role_id' => 'integer',
+        'is_admin' => 'boolean',
+        'is_moderator' => 'boolean',
     ];
 
+
+    protected static function boot()
+    {
+        parent::boot();
+        static::created(function ($user) {
+            $user->email_verified_at = now();
+            $user->save();
+        });
+    }
     /**
      * The attributes that should be hidden for serialization.
      *
@@ -49,7 +73,17 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
-        'google_token',
+        'two_factor_recovery_codes',
+        'two_factor_secret',
+    ];
+
+    /**
+     * The accessors to append to the model's array form.
+     *
+     * @var array<int, string>
+     */
+    protected $appends = [
+        'profile_photo_url',
     ];
 
     /**
@@ -61,91 +95,52 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            'last_login_at' => 'datetime',
             'password' => 'hashed',
-            'is_active' => 'boolean',
         ];
     }
 
-    /**
-     * Default values saat membuat user baru
-     */
-    protected $attributes = [
-        'role' => 'user',
-        'is_active' => true,
-    ];
+    public function forumMessages(): HasMany
+    {
+        return $this->hasMany(ForumMessage::class);
+    }
 
-    /**
-     * Check if user is admin
-     *
-     * @return bool
-     */
+    public function forumBans(): HasMany
+    {
+        return $this->hasMany(ForumBan::class);
+    }
+
+    public function activeBan(): HasOne
+    {
+        return $this->hasOne(ForumBan::class)
+            ->where('is_active', true)
+            ->where(function ($query) {
+                $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            });
+    }
+
+    public function isBannedFromForum(): bool
+    {
+        return $this->activeBan()->exists();
+    }
+
+    public function canModerateForum(): bool
+    {
+        return in_array($this->role_id, [1, 3]); // Admin atau Moderator
+    }
+
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return $this->role_id === 1;
     }
 
-    /**
-     * Check if user is active
-     *
-     * @return bool
-     */
-    public function isActive(): bool
+    public function isModerator(): bool
     {
-        return $this->is_active;
+        return $this->role_id === 3;
     }
 
-    /**
-     * Get user's avatar URL
-     *
-     * @return string
-     */
-    public function getAvatarUrlAttribute(): string
+    public function isRegularUser(): bool
     {
-        if ($this->avatar) {
-            // Jika avatar adalah URL (dari Google)
-            if (filter_var($this->avatar, FILTER_VALIDATE_URL)) {
-                return $this->avatar;
-            }
-            // Jika avatar adalah file lokal
-            return asset('storage/avatars/' . $this->avatar);
-        }
-
-        // Default avatar menggunakan UI Avatars
-        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&background=10b981&color=fff&size=200';
-    }
-
-    /**
-     * Update last login timestamp
-     *
-     * @return void
-     */
-    public function updateLastLogin(): void
-    {
-        $this->update(['last_login_at' => now()]);
-    }
-
-    /**
-     * Scope untuk user aktif
-     */
-    public function scopeActive($query)
-    {
-        return $query->where('is_active', true);
-    }
-
-    /**
-     * Scope untuk admin
-     */
-    public function scopeAdmin($query)
-    {
-        return $query->where('role', 'admin');
-    }
-
-    /**
-     * Scope untuk user biasa
-     */
-    public function scopeRegularUsers($query)
-    {
-        return $query->where('role', 'user');
+        return $this->role_id === 2;
     }
 }

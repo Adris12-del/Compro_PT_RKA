@@ -31,9 +31,7 @@
             <h2 class="mt-6 text-center text-3xl font-bold tracking-tight text-gray-900">
                 Admin Login
             </h2>
-            <p class="mt-2 text-center text-sm text-gray-600">
-                Akses khusus untuk administrator dan moderator
-            </p>
+          
         </div>
 
         <!-- Login Form -->
@@ -77,7 +75,7 @@
                         <div class="mt-1">
                             <input id="email" name="email" type="email" autocomplete="email" required 
                                    value="{{ old('email') }}"
-                                   class="block w-full appearance-none rounded-md border border-gray-300 px-3 py-2 placeholder-gray-400 shadow-sm focus:border-red-500 focus:outline-none focus:ring-red-500 sm:text-sm @error('email') border-red-300 @enderror">
+                                   class="block w-full appearance-none rounded-md border  px-3 py-2 placeholder-gray-400 shadow-sm focus:border-red-500 focus:outline-none focus:ring-red-500 sm:text-sm @error('email') border-red-300 @enderror">
                         </div>
                         @error('email')
                             <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
@@ -91,7 +89,7 @@
                         </label>
                         <div class="mt-1">
                             <input id="password" name="password" type="password" autocomplete="current-password" required
-                                   class="block w-full appearance-none rounded-md border border-gray-300 px-3 py-2 placeholder-gray-400 shadow-sm focus:border-red-500 focus:outline-none focus:ring-red-500 sm:text-sm @error('password') border-red-300 @enderror">
+                                   class="block w-full appearance-none rounded-md border px-3 py-2 placeholder-gray-400 shadow-sm focus:border-red-500 focus:outline-none focus:ring-red-500 sm:text-sm @error('password') border-red-300 @enderror">
                         </div>
                         @error('password')
                             <p class="mt-2 text-sm text-red-600">{{ $message }}</p>

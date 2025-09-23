@@ -1,25 +1,195 @@
 <x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
-        {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
+    <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-md w-full space-y-8">
+            <!-- Header Section -->
+            <div class="text-center">
+                <div class="mx-auto h-16 w-16 flex items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 shadow-lg">
+                    <x-authentication-card-logo class="w-8 h-8 text-white" />
+                </div>
+                <h2 class="mt-6 text-3xl font-bold text-gray-900">Reset your password</h2>
+                <p class="mt-2 text-sm text-gray-600">We'll send you a secure reset link</p>
+            </div>
+
+            <!-- Main Form Card -->
+            <div class="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
+                <!-- Instructions -->
+                <div class="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div class="flex items-start">
+                        <svg class="flex-shrink-0 w-5 h-5 text-blue-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <div class="ml-3">
+                            <p class="text-sm text-blue-700 leading-relaxed">
+                                {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <x-validation-errors class="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700" />
+
+                @session('status')
+                    <div class="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+                        <div class="flex items-center">
+                            <svg class="flex-shrink-0 w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <p class="ml-3 text-sm font-medium text-green-700">{{ $value }}</p>
+                        </div>
+                    </div>
+                @endsession
+
+                <form method="POST" action="{{ route('password.email') }}" class="space-y-6">
+                    @csrf
+
+                    <!-- Email Field -->
+                    <div class="space-y-2">
+                        <x-label for="email" value="{{ __('Email address') }}" class="text-sm font-semibold text-gray-700" />
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
+                                </svg>
+                            </div>
+                            <x-input id="email" 
+                                     class="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-gray-50 focus:bg-white" 
+                                     type="email" 
+                                     name="email" 
+                                     :value="old('email')" 
+                                     required autofocus 
+                                     autocomplete="username"
+                                     placeholder="Enter your email address" />
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div>
+                        <button type="submit"
+                                class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-semibold rounded-lg text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-200 transform hover:scale-[1.02] shadow-lg hover:shadow-xl">
+                            <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                                <svg class="h-5 w-5 text-blue-300 group-hover:text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                </svg>
+                            </span>
+                            {{ __('Send Reset Link') }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Footer Section -->
+            <div class="text-center space-y-3">
+                <p class="text-sm text-gray-600">
+                    Remember your password?
+                    <a href="{{ route('login') }}"
+                       class="font-semibold text-blue-600 hover:text-blue-500 focus:outline-none focus:underline transition-colors duration-200">
+                        {{ __('Sign in here') }}
+                    </a>
+                </p>
+                
+                @if (Route::has('register'))
+                    <p class="text-sm text-gray-600">
+                        Don't have an account?
+                        <a href="{{ route('register') }}"
+                           class="font-semibold text-blue-600 hover:text-blue-500 focus:outline-none focus:underline transition-colors duration-200">
+                            {{ __('Create one here') }}
+                        </a>
+                    </p>
+                @endif
+            </div>
+
+            <!-- Security Notice -->
+            <div class="mt-8 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 w-5 h-5 text-gray-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                    <div class="ml-3">
+                        <p class="text-xs text-gray-600 leading-relaxed">
+                            For security reasons, the reset link will expire in 60 minutes. 
+                            If you don't receive the email within a few minutes, please check your spam folder.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
-
-    <form method="POST" action="{{ route('password.email') }}">
-        @csrf
-
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
-                {{ __('Email Password Reset Link') }}
-            </x-primary-button>
-        </div>
-    </form>
 </x-guest-layout>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Enhanced focus effects for email input
+    const emailInput = document.getElementById('email');
+    
+    emailInput.addEventListener('focus', function() {
+        this.parentElement.classList.add('ring-2', 'ring-blue-200');
+    });
+    
+    emailInput.addEventListener('blur', function() {
+        this.parentElement.classList.remove('ring-2', 'ring-blue-200');
+    });
+    
+    // Email validation feedback
+    emailInput.addEventListener('input', function() {
+        const email = this.value;
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        
+        // Remove any existing validation messages
+        const existingMsg = this.parentElement.parentElement.querySelector('.validation-message');
+        if (existingMsg) {
+            existingMsg.remove();
+        }
+        
+        if (email.length > 0 && !emailRegex.test(email)) {
+            const validationMsg = document.createElement('p');
+            validationMsg.className = 'validation-message mt-1 text-xs text-red-500';
+            validationMsg.textContent = 'Please enter a valid email address';
+            this.parentElement.parentElement.appendChild(validationMsg);
+        }
+    });
+    
+    // Loading state for submit button
+    const form = document.querySelector('form');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalBtnText = submitBtn.innerHTML;
+    
+    form.addEventListener('submit', function(e) {
+        const email = emailInput.value;
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        
+        if (!emailRegex.test(email)) {
+            e.preventDefault();
+            return;
+        }
+        
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `
+            <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Sending...
+        `;
+        
+        // Reset after 10 seconds if form submission fails
+        setTimeout(() => {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnText;
+        }, 10000);
+    });
+    
+    // Auto-hide status messages after 10 seconds
+    const statusMessages = document.querySelectorAll('[class*="bg-green-50"], [class*="bg-red-50"]');
+    statusMessages.forEach(message => {
+        setTimeout(() => {
+            message.style.opacity = '0';
+            message.style.transform = 'translateY(-10px)';
+            setTimeout(() => {
+                if (message.parentNode) {
+                    message.parentNode.removeChild(message);
+                }
+            }, 300);
+        }, 10000);
+    });
+});
+</script>

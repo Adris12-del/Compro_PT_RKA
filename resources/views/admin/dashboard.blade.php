@@ -28,6 +28,7 @@
 
     <!-- Statistics -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+
         <!-- Users -->
         <div class="bg-white shadow rounded-lg overflow-hidden">
             <div class="p-5 flex items-center gap-4">
@@ -99,7 +100,85 @@
                 </a>
             </div>
         </div>
-    </div>
 
+        <!-- Blog Views -->
+        <div class="bg-white shadow rounded-lg overflow-hidden">
+            <div class="p-5 flex items-center gap-4">
+                <div class="flex items-center justify-center h-10 w-10 rounded-md bg-blue-600 text-white">
+                    <i class="fas fa-eye"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Blog Views</p>
+                    <p class="text-lg font-medium text-gray-900">{{ $stats['blog_views'] ?? 0 }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Forum Interactions -->
+        <div class="bg-white shadow rounded-lg overflow-hidden">
+            <div class="p-5 flex items-center gap-4">
+                <div class="flex items-center justify-center h-10 w-10 rounded-md bg-purple-500 text-white">
+                    <i class="fas fa-hand-pointer"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Forum Interactions</p>
+                    <p class="text-lg font-medium text-gray-900">{{ $stats['forum_interactions'] ?? 0 }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Website Views -->
+        <div class="bg-white shadow rounded-lg overflow-hidden">
+            <div class="p-5 flex items-center gap-4">
+                <div class="flex items-center justify-center h-10 w-10 rounded-md bg-teal-500 text-white">
+                    <i class="fas fa-globe"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Website Views</p>
+                    <p class="text-lg font-medium text-gray-900">{{ $stats['website_views'] ?? 0 }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Logins -->
+        <div class="bg-white shadow rounded-lg overflow-hidden">
+            <div class="p-5 flex items-center gap-4">
+                <div class="flex items-center justify-center h-10 w-10 rounded-md bg-pink-500 text-white">
+                    <i class="fas fa-sign-in-alt"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Total Logins</p>
+                    <p class="text-lg font-medium text-gray-900">{{ $stats['total_logins'] ?? 0 }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Blog Logins -->
+        <div class="bg-white shadow rounded-lg overflow-hidden">
+            <div class="p-5 flex items-center gap-4">
+                <div class="flex items-center justify-center h-10 w-10 rounded-md bg-indigo-600 text-white">
+                    <i class="fas fa-blog"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Blog Logins</p>
+                    <p class="text-lg font-medium text-gray-900">{{ $stats['blog_logins'] ?? 0 }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Forum Logins -->
+        <div class="bg-white shadow rounded-lg overflow-hidden">
+            <div class="p-5 flex items-center gap-4">
+                <div class="flex items-center justify-center h-10 w-10 rounded-md bg-yellow-600 text-white">
+                    <i class="fas fa-user-friends"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Forum Logins</p>
+                    <p class="text-lg font-medium text-gray-900">{{ $stats['forum_logins'] ?? 0 }}</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
 </div>
 @endsection
