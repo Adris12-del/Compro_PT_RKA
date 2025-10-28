@@ -6,8 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
-    <title>Admin Login - PT RKA</title>
-    
+    <title>Login Admin - PT. Rekan Kinerja Abadi</title>
+    <!-- Favicon -->
+    <link rel="icon" href="{{ asset('image/image.png') }}" type="image/png">
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
@@ -82,19 +83,27 @@
                         @enderror
                     </div>
 
-                    <!-- Password -->
-                    <div>
-                        <label for="password" class="block text-sm font-medium text-gray-700">
-                            <i class="fas fa-lock mr-2"></i>Password
-                        </label>
-                        <div class="mt-1">
-                            <input id="password" name="password" type="password" autocomplete="current-password" required
-                                   class="block w-full appearance-none rounded-md border px-3 py-2 placeholder-gray-400 shadow-sm focus:border-red-500 focus:outline-none focus:ring-red-500 sm:text-sm @error('password') border-red-300 @enderror">
-                        </div>
-                        @error('password')
-                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
+                   <!-- Password -->
+<div>
+    <label for="password" class="block text-sm font-medium text-gray-700">
+        <i class="fas fa-lock mr-2"></i>Password
+    </label>
+    <div class="mt-1 relative">
+        <input id="password" name="password" type="password" autocomplete="current-password" required
+               class="block w-full appearance-none rounded-md border px-3 py-2 placeholder-gray-400 shadow-sm 
+                      focus:border-red-500 focus:outline-none focus:ring-red-500 sm:text-sm pr-10 @error('password') border-red-300 @enderror">
+        
+        <!-- Eye Icon -->
+        <span onclick="togglePassword()" 
+              class="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer text-gray-500 hover:text-gray-700">
+            <i id="togglePasswordIcon" class="fas fa-eye"></i>
+        </span>
+    </div>
+    @error('password')
+        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+    @enderror
+</div>
+
 
                     <!-- Remember Me -->
                     <div class="flex items-center justify-between">
@@ -155,4 +164,21 @@
         </div>
     </div>
 </body>
+<script>
+function togglePassword() {
+    const passwordInput = document.getElementById('password');
+    const toggleIcon = document.getElementById('togglePasswordIcon');
+
+    if (passwordInput.type === "password") {
+        passwordInput.type = "text";
+        toggleIcon.classList.remove('fa-eye');
+        toggleIcon.classList.add('fa-eye-slash');
+    } else {
+        passwordInput.type = "password";
+        toggleIcon.classList.remove('fa-eye-slash');
+        toggleIcon.classList.add('fa-eye');
+    }
+}
+</script>
+
 </html>

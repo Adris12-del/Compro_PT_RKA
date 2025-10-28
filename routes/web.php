@@ -1,101 +1,42 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\HomeController;
-use App\Http\Controllers\ForumController;
-use App\Http\Controllers\BlogController;
-use App\Http\Controllers\Admin\AdminLoginController;
-use Illuminate\Support\Facades\View;
-use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Admin\AdminBlogController;
-use App\http\controllers\Admin\CommentController;
-use App\http\Controllers\Admin\SettingController;
-use App\Models\ForumMessage;
-// routes/web.php
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
+
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ForumController;
+use App\Http\Controllers\BlogController;
+use App\Http\Controllers\AuthenticatedSessionController;
+
+use App\Http\Controllers\Admin\AdminLoginController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\AdminBlogController;
+use App\Http\Controllers\Admin\CommentController;
+use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\AdminForumController;
+
+use App\Models\ForumMessage;
 use App\Models\MessageReaction;
 
-Route::middleware(['auth', 'forum.not_banned'])->group(function () {
-    Route::get('/api/user', fn() => response()->json(auth()->user()));
-    // ... heartbeat, online-count ...
-    Route::prefix('forum')->group(function () {
-        Route::get('/messages', [ForumController::class, 'getMessages']);
-        Route::post('/messages', [ForumController::class, 'sendMessage']);
-        Route::post('/polls', [ForumController::class, 'createPoll']);
-        Route::post('/polls/{poll}/vote', [ForumController::class, 'votePoll']);
-        Route::delete('/messages/{message}', [ForumController::class, 'deleteMessage']);
+Route::view('/bantuan', 'sections.bantuan')->name('bantuan');
 
-        Route::prefix('moderate')->group(function () {
-            Route::post('/users/{user}/kick', [ForumController::class, 'kickUser']);
-            Route::post('/users/{user}/ban', [ForumController::class, 'banUser']);
-            Route::post('/users/{user}/unban', [ForumController::class, 'unbanUser']);
-            Route::post('/toggle', [ForumController::class, 'toggleForum']);
-        });
-    });
-});
-
-Route::post('/forum/messages/{message}/react', function (ForumMessage $message, Request $req) {
-    $user = Auth::user();
-
-    $emoji = (string) $req->input('emoji');
-    if ($emoji === '') {
-        return response()->json(['status' => 'error', 'message' => 'Emoji wajib'], 422);
-    }
-
-    // toggle: ada → hapus, tidak ada → insert
-    $existing = MessageReaction::where([
-        'message_id' => $message->id,
-        'user_id' => $user->id,
-        'emoji' => $emoji,
-    ])->first();
-
-    if ($existing) {
-        $existing->delete();
-    } else {
-        try {
-            MessageReaction::create([
-                'message_id' => $message->id,
-                'user_id' => $user->id,
-                'emoji' => $emoji,
-            ]);
-        } catch (\Illuminate\Database\QueryException $e) {
-            // ignore duplicate jika double-click & ada unique index (message_id,user_id,emoji)
-        }
-    }
-
-    // kirim ulang daftar mentah untuk re-render UI
-    $reactions = MessageReaction::where('message_id', $message->id)
-        ->get(['emoji', 'user_id']);
-
-    return response()->json([
-        'status' => 'success',
-        'reactions' => $reactions,
-    ]);
-})->middleware('auth')->name('messages.react');
 
 /*
-
 |--------------------------------------------------------------------------
-| Guest Routes (tanpa login)
+| Guest (publik)
 |--------------------------------------------------------------------------
 */
-
-
 Route::get('/', [HomeController::class, 'index'])->name('home');
-// /layanan → render index dengan default panel
-Route::get('/layanan', function () {
-    return view('index', ['selected' => 'foto_udara_lidar']);
-})->name('layanan.index');
 
-// /layanan/{kategori} → tetap render index, tapi aktifkan panel sesuai kategori
+Route::get('/layanan', fn() => view('index', ['selected' => 'foto_udara_lidar']))->name('layanan.index');
 Route::get('/layanan/{kategori}', function (string $kategori) {
     $allowed = ['foto_udara_lidar', 'tematik', 'software_development', 'survey', 'training', 'data_software_provider'];
     abort_unless(in_array($kategori, $allowed, true), 404);
     return view('index', ['selected' => $kategori]);
 })->name('layanan.show');
-
 
 /*
 |--------------------------------------------------------------------------
@@ -104,42 +45,60 @@ Route::get('/layanan/{kategori}', function (string $kategori) {
 */
 Route::prefix('blog')->name('blog.')->group(function () {
     Route::get('/', [BlogController::class, 'index'])->name('index');
-    Route::get('/list', [BlogController::class, 'list'])->name('list'); // halaman semua blog
+    Route::get('/list', [BlogController::class, 'list'])->name('list');
     Route::get('/{slug}', [BlogController::class, 'show'])->name('show');
-
-    // komentar hanya bisa oleh user login
-    Route::post('/{post}/comment', [BlogController::class, 'storeComment'])
-        ->middleware('auth')
-        ->name('comment.store');
+    Route::post('/{post}/comment', [BlogController::class, 'storeComment'])->middleware('auth')->name('comment.store');
 });
-
 
 /*
 |--------------------------------------------------------------------------
-| Forum
+| User Auth (Login/Logout)
 |--------------------------------------------------------------------------
 */
-// Semua route forum
-Route::middleware('auth')->group(function () {
-    Route::get('/api/user', function () {
-        return response()->json(auth()->user());
-    });
-    // routes/web.php
+Route::get('/login', [AuthenticatedSessionController::class, 'create'])
+    ->name('login');
 
+Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+    ->name('login.store');
+
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
+    ->name('logout');
+
+/*
+|--------------------------------------------------------------------------
+| Dashboard User (redirect setelah login)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth')->get('/dashboard', function () {
+    // kalau mau view terpisah, ganti ke resources/views/dashboard.blade.php
+    return view('index');
+})->name('dashboard');
+
+/*
+|--------------------------------------------------------------------------
+| Forum (user login, tidak dibanned)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'forum.not_banned'])->group(function () {
+    Route::get('/api/user', fn() => response()->json(auth()->user()));
+
+    Route::get('/forum/status', [ForumController::class, 'status'])->name('forum.status');
+
+    // online heartbeat
     Route::post('/forum/online-heartbeat', function () {
         $key = 'forum:online:users';
         $list = Cache::get($key, []);
-        $id = Auth::id() ?: request()->ip();           // identitas sederhana
-        $list[$id] = now()->timestamp;                 // simpan timestamp
-        Cache::put($key, $list, 120);                  // TTL cache 2 menit
+        $id = Auth::id() ?: request()->ip();
+        $list[$id] = now()->timestamp;
+        Cache::put($key, $list, 120);
         return response()->json(['ok' => true]);
     });
 
+    // hitung online
     Route::get('/forum/online-count', function () {
         $key = 'forum:online:users';
         $list = Cache::get($key, []);
         $now = now()->timestamp;
-        // anggap online bila heartbeat < 60 detik
         $list = array_filter($list, fn($ts) => ($now - $ts) < 60);
         Cache::put($key, $list, 120);
         return response()->json(['count' => count($list)]);
@@ -160,32 +119,74 @@ Route::middleware('auth')->group(function () {
         });
     });
 });
+
+// Toggle reaction (auth)
+Route::post('/forum/messages/{message}/react', function (ForumMessage $message, Request $req) {
+    $user = Auth::user();
+    $emoji = (string) $req->input('emoji');
+    if ($emoji === '') {
+        return response()->json(['status' => 'error', 'message' => 'Emoji wajib'], 422);
+    }
+
+    $existing = MessageReaction::where([
+        'message_id' => $message->id,
+        'user_id' => $user->id,
+        'emoji' => $emoji,
+    ])->first();
+
+    if ($existing) {
+        $existing->delete();
+    } else {
+        try {
+            MessageReaction::create(['message_id' => $message->id, 'user_id' => $user->id, 'emoji' => $emoji]);
+        } catch (\Illuminate\Database\QueryException $e) {
+            // ignore duplicate
+        }
+    }
+
+    $reactions = MessageReaction::where('message_id', $message->id)->get(['emoji', 'user_id']);
+    return response()->json(['status' => 'success', 'reactions' => $reactions]);
+})->middleware('auth')->name('messages.react');
+
 /*
 |--------------------------------------------------------------------------
-| Admin routes (login + role_id = 1)
+| Admin Auth (login/logout)
 |--------------------------------------------------------------------------
 */
 Route::prefix('admin')->group(function () {
-    // login & logout
     Route::get('/login', [AdminLoginController::class, 'showLoginForm'])->name('admin.login');
     Route::post('/login', [AdminLoginController::class, 'login'])->name('admin.login.post');
     Route::post('/logout', [AdminLoginController::class, 'logout'])->name('admin.logout');
-
-    // dashboard + manajemen user + manajemen blog
-    Route::middleware(['auth', 'admin.check'])
-        ->as('admin.')
-        ->group(function () {
-            Route::get('/dashboard', function () {
-                return view('admin.dashboard');
-            })->name('dashboard');
-
-            // ✅ Semua route di bawah ini akan pakai prefix nama "admin."
-            Route::resource('users', UserController::class);
-            Route::resource('blog', AdminBlogController::class);
-            Route::resource('forum', ForumController::class);
-            Route::resource('comments', CommentController::class);
-            Route::resource('settings', App\Http\Controllers\Admin\SettingController::class)->only(['index', 'update']);
-
-        });
 });
 
+/*
+|--------------------------------------------------------------------------
+| Admin Panel (protected)
+|--------------------------------------------------------------------------
+*/
+Route::prefix('admin')->middleware(['auth', 'admin.check'])->name('admin.')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::resource('users', UserController::class);
+    Route::resource('blog', AdminBlogController::class);
+    Route::resource('comments', CommentController::class);
+
+    Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
+    Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+
+    Route::get('/forum', [AdminForumController::class, 'index'])->name('forum.index');
+    Route::prefix('forum')->as('forum.')->group(function () {
+        Route::get('/stats', [AdminForumController::class, 'stats'])->name('stats');
+        Route::post('/toggle', [AdminForumController::class, 'toggle'])->name('toggle');
+        Route::post('/clear', [AdminForumController::class, 'clear'])->name('clear');
+        Route::get('/banned', [AdminForumController::class, 'banned'])->name('banned');
+        Route::post('/unban/{user}', [AdminForumController::class, 'unban'])->name('unban');
+        Route::get('/moderator-logs', [AdminForumController::class, 'logs'])->name('logs');
+        Route::post('/settings', [AdminForumController::class, 'settings'])->name('settings');
+        Route::post('/broadcast', [AdminForumController::class, 'broadcast'])->name('broadcast');
+        Route::get('/export', [AdminForumController::class, 'export'])->name('export');
+        Route::get('/history', [AdminForumController::class, 'history'])->name('history');
+        Route::get('/top-users', [AdminForumController::class, 'topUsers'])->name('topUsers');
+        Route::get('/latest-polls', [AdminForumController::class, 'latestPolls'])->name('latestPolls');
+    });
+});

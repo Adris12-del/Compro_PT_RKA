@@ -1,28 +1,24 @@
 <?php
-
+// app/Events/ForumMessageCreated.php
 namespace App\Events;
-
-use Illuminate\Broadcasting\Channel;
-use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
-use Illuminate\Foundation\Events\Dispatchable;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Queue\SerializesModels;
 
-class ForumMessageCreated implements ShouldBroadcast
+class ForumMessageCreated implements ShouldBroadcastNow
 {
-    use Dispatchable, InteractsWithSockets, SerializesModels;
-
-    public $message;
-
-    public function __construct($message)
+    use SerializesModels;
+    public array $message;
+    public function __construct(array $messagePayload)
     {
-        $this->message = $message;
+        $this->message = $messagePayload;
     }
-
-    public function broadcastOn()
+    public function broadcastOn(): array
     {
-        return new Channel('forum');
+        return [new PrivateChannel('forum.global')];
+    }
+    public function broadcastAs(): string
+    {
+        return 'forum.message.created';
     }
 }

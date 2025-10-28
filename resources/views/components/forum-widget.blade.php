@@ -1,3 +1,4 @@
+
 {{-- resources/views/components/forum-widget.blade.php --}}
 <div>
     <!-- Floating Open Button (WA style) -->
@@ -244,17 +245,31 @@
   <div class="bg-white w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl">
 
     <!-- Header -->
-    <div class="px-4 py-3 border-b flex items-center justify-between">
-      <h3 class="font-semibold">Take a video</h3>
-      <div class="flex items-center gap-2">
-        <button id="camera-switch"
-          class="px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-sm">Flip</button>
-        <button id="camera-mode-toggle"
-          class="px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-sm">Mode: Video</button>
-        <button id="camera-close"
-          class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 grid place-items-center">✕</button>
-      </div>
-    </div>
+<div class="px-4 py-3 border-b flex items-center justify-between bg-gray-50 rounded-t-xl">
+  <!-- Kiri: Judul / Label -->
+  <div>
+    <h3 class="text-gray-700 font-semibold text-sm uppercase tracking-wide">Kontrol Kamera</h3>
+  </div>
+
+  <!-- Kanan: Tombol Kontrol -->
+  <div class="flex items-center gap-3">
+    <button id="camera-switch"
+      class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-gray-300 text-gray-700 hover:bg-blue-50 hover:border-blue-400 transition-all text-sm shadow-sm">
+      🔄 Flip
+    </button>
+    
+    <button id="camera-mode-toggle"
+      class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-gray-300 text-gray-700 hover:bg-blue-50 hover:border-blue-400 transition-all text-sm shadow-sm">
+      🎥 Mode: Video
+    </button>
+    
+    <button id="camera-close"
+      class="w-9 h-9 flex items-center justify-center rounded-full bg-red-50 border border-red-200 hover:bg-red-100 hover:border-red-400 text-red-600 transition-all shadow-sm">
+      ✕
+    </button>
+  </div>
+</div>
+
 
     <!-- Stage -->
     <div class="relative bg-black">
@@ -280,31 +295,60 @@
     </div>
 
     <!-- Controls -->
-    <div class="p-3 flex items-center justify-center gap-3">
-      <!-- Photo -->
-      <button id="camera-capture"
-              class="hidden px-4 py-2 rounded-xl bg-emerald-600 text-white font-medium hover:bg-emerald-700">
-        Ambil foto
-      </button>
-      <!-- Video -->
-      <button id="camera-record"
-              class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-medium hover:bg-emerald-700">
-        Mulai rekam
-      </button>
-      <button id="camera-stop"
-              class="hidden px-4 py-2 rounded-xl bg-amber-600 text-white font-medium hover:bg-amber-700">
-        Stop
-      </button>
-      <!-- After capture -->
-      <button id="camera-retake"
-              class="hidden px-4 py-2 rounded-xl bg-gray-100 text-gray-800 font-medium hover:bg-gray-200">
-        Ulangi
-      </button>
-      <button id="camera-use"
-              class="hidden px-4 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700">
-        Pakai
-      </button>
-    </div>
+   <!-- Camera Controls (Minimalist, Clean Design) -->
+<div class="p-4 bg-white/70 backdrop-blur-md border-t flex items-center justify-center gap-8 rounded-b-xl">
+
+  <!-- Retake -->
+
+<!-- Retake (Ulangi) -->
+<button id="camera-retake"
+  class="hidden w-12 h-12 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 hover:text-blue-600 transition-all shadow-sm">
+  <i class="fa-solid fa-rotate-right text-xl"></i>
+</button>
+
+
+
+
+  <!-- Capture Photo -->
+  <button id="camera-capture"
+    class="hidden w-16 h-16 flex items-center justify-center rounded-full bg-white border-4 border-emerald-600 hover:border-emerald-700 transition-all shadow-md active:scale-95">
+    <!-- Icon: Camera -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+        d="M3 7h4l2-3h6l2 3h4a1 1 0 011 1v11a1 1 0 01-1 1H3a1 1 0 01-1-1V8a1 1 0 011-1z" />
+      <circle cx="12" cy="13" r="3" />
+    </svg>
+  </button>
+
+  <!-- Record Video -->
+  <button id="camera-record"
+    class="w-16 h-16 flex items-center justify-center rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition-all active:scale-95">
+    <!-- Icon: Circle Record -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="6" />
+    </svg>
+  </button>
+
+  <!-- Stop Recording -->
+  <button id="camera-stop"
+    class="hidden w-16 h-16 flex items-center justify-center rounded-full bg-red-600 hover:bg-red-700 text-white shadow-md transition-all active:scale-95">
+    <!-- Icon: Stop -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+      <rect x="8" y="8" width="8" height="8" rx="1" />
+    </svg>
+  </button>
+
+  <!-- Use -->
+  <button id="camera-use"
+    class="hidden w-12 h-12 flex items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm">
+    <!-- Icon: Check -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+    </svg>
+  </button>
+
+</div>
+
   </div>
 </div>
 
@@ -363,49 +407,60 @@
             </div>
         </div>
     </div>
-<!-- Poll Modal -->
-<div id="poll-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-[60] p-4">
-  <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
-    <div class="px-5 py-4 border-b">
-      <h3 class="text-xl font-semibold">Create a poll</h3>
+
+    <!-- Poll Modal -->
+<div id="poll-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-[60] p-4"
+     aria-labelledby="poll-modal-title" aria-hidden="true">
+  <div class="bg-white rounded-2xl w-full max-w-md sm:max-w-lg shadow-xl overflow-hidden transform transition-all duration-300"
+       role="dialog">
+    
+    <!-- Header -->
+    <div class="px-5 py-4 border-b bg-gray-50">
+      <h3 id="poll-modal-title" class="text-xl font-semibold text-gray-900">Buat Poll</h3>
+      <div id="poll-mode" class="text-sm text-gray-500 mt-1">
+        Select one <!-- Akan diperbarui via JS -->
+      </div>
     </div>
 
-    <div class="p-5 space-y-4">
-      <!-- Question -->
+    <!-- Body -->
+    <div class="p-5 space-y-5 max-h-[400px] overflow-y-auto"> <!-- Tambah max-height dan scroll -->
+      <!-- Pertanyaan -->
       <div>
-        <label class="block text-sm font-medium mb-1">Question</label>
+        <label for="poll-q" class="block text-sm font-medium text-gray-700 mb-1">Pertanyaan</label>
         <input id="poll-q" type="text"
-               class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
-               placeholder="Type poll question" />
+               class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+               placeholder="Masukkan pertanyaan poll" aria-required="true" />
       </div>
 
-      <!-- Options -->
+      <!-- Opsi -->
       <div>
-        <label class="block text-sm font-medium mb-1">Options</label>
-        <div id="poll-opts" class="space-y-2">
-          <!-- baris opsi akan diinject -->
+        <label class="block text-sm font-medium text-gray-700 mb-1">Opsi</label>
+        <div id="poll-opts" class="space-y-3">
+          <!-- Opsi akan ditambahkan via JS -->
         </div>
         <button id="poll-add" type="button"
-                class="mt-2 w-full text-left text-emerald-700 text-sm px-3 py-2 border rounded-lg hover:bg-emerald-50">
-          + Add option
+                class="mt-3 w-full text-left text-emerald-600 text-sm px-3 py-2 border border-emerald-200 rounded-lg hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all">
+          + Tambah opsi
         </button>
       </div>
 
-      <!-- Multiple -->
-      <label class="flex items-center gap-3">
-        <input id="poll-multi" type="checkbox" class="w-4 h-4 accent-emerald-600" checked>
-        <span class="text-sm">Allow multiple answers</span>
+      <!-- Multiple Answers -->
+      <label class="flex items-center gap-3 cursor-pointer select-none">
+        <input id="poll-multi" type="checkbox" class="w-4 h-4 text-emerald-600 border-gray-300 focus:ring-emerald-500 transition-colors">
+        <span class="text-sm text-gray-700">Izinkan jawaban ganda</span>
       </label>
     </div>
 
-    <div class="px-5 py-3 border-t flex justify-end gap-2">
-      <button id="poll-cancel" type="button" class="px-4 py-2 text-gray-600 hover:text-gray-800">Cancel</button>
-      <button id="poll-send"  type="button" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">
-        Create
-      </button>
+    <!-- Footer -->
+    <div class="px-5 py-3 border-t bg-gray-50 flex justify-end gap-3">
+      <button id="poll-cancel" type="button" class="px-4 py-2 text-gray-600 hover:text-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-300 rounded"
+              aria-label="Batal membuat poll">Batal</button>
+      <button id="poll-send" type="button" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+              aria-label="Buat poll">Buat</button>
     </div>
   </div>
 </div>
+
 
     <!-- Context Menu (WA style + custom font for Reply/Delete) -->
     <div id="context-menu" class="hidden absolute bg-white shadow-lg rounded-lg py-2 z-[60] border border-gray-200">
@@ -782,4 +837,33 @@
             stopChain(attach);
         })();
     </script>
+    <script type="module">
+  window.ForumPolicy.init({
+    statusUrl: '/forum/status',
+    selectors: {
+      messageInput:   '#chat-input',
+      sendButton:     '#btn-send',
+      attachmentToggle:'#btn-attach',
+      buttons: {
+        image:    '#btn-image',
+        document: '#btn-doc',
+        poll:     '#btn-poll',
+        voiceIcon:'#btn-voice'
+      }
+    },
+    showError: (m)=> (window.toast?.error(m) ?? alert(m))
+  });
+
+  // Contoh guard sebelum buka picker file
+  document.querySelector('#btn-image')?.addEventListener('click', (e)=>{
+    if (!ForumPolicy.guardAttachmentAction()) e.preventDefault();
+  });
+  document.querySelector('#btn-poll')?.addEventListener('click', (e)=>{
+    if (!ForumPolicy.guardPollAction()) e.preventDefault();
+  });
+  document.querySelector('#btn-voice')?.addEventListener('click', (e)=>{
+    if (!ForumPolicy.guardVoiceAction()) e.preventDefault();
+  });
+</script>
+
 @endpush

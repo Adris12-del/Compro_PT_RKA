@@ -1,41 +1,73 @@
 <?php
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\BlogPost;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use App\Models\BlogView;
+use Illuminate\Support\Facades\Schema;
+
 class AdminBlogController extends Controller
 {
-
     public function index(Request $request)
     {
-        $query = BlogPost::with('author');
+        $query = BlogPost::query()
+            ->with(['author', 'category'])
+            ->withCount('comments');
 
         // Search
         if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('judul', 'like', '%' . $request->search . '%')
-                    ->orWhere('isi', 'like', '%' . $request->search . '%');
+            $s = trim($request->search);
+            $query->where(function ($q) use ($s) {
+                $q->where('judul', 'like', "%{$s}%")
+                    ->orWhere('excerpt', 'like', "%{$s}%")
+                    ->orWhere('isi', 'like', "%{$s}%");
             });
         }
 
-        // Sorting
-        if ($request->filled('sort')) {
-            if ($request->sort === 'latest') {
-                $query->orderBy('created_at', 'desc');
-            } elseif ($request->sort === 'oldest') {
-                $query->orderBy('created_at', 'asc');
-            } elseif ($request->sort === 'popular') {
-                $query->orderBy('views_count', 'desc');
-            }
-        } else {
-            $query->orderBy('created_at', 'desc'); // default: terbaru
+        // Filter kategori
+        if ($cat = $request->get('kategori')) {
+            $query->whereHas('category', fn($c) => $c->where('slug', $cat));
         }
 
-        $posts = $query->paginate(10);
+        // Aman: withCount('views') hanya jika tabel ada
+        $hasLog = Schema::hasTable('blog_views');
+        if ($hasLog) {
+            $query->withCount('views'); // menghasilkan views_count dari relasi
+        }
 
-        return view('admin.blog.index', compact('posts'));
+        // Sort
+        if ($request->filled('sort')) {
+            switch ($request->sort) {
+                case 'oldest':
+                    $query->orderBy('created_at', 'asc');
+                    break;
+                case 'popular':
+                    if ($hasLog) {
+                        $query->orderBy('views_count', 'desc'); // dari withCount
+                    } elseif (Schema::hasColumn('blog_posts', 'views_count')) {
+                        $query->orderBy('views_count', 'desc'); // kolom denormalized (opsional)
+                    } else {
+                        $query->orderBy('created_at', 'desc');
+                    }
+                    break;
+                default:
+                    $query->orderBy('created_at', 'desc');
+            }
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
+
+        $posts = $query->paginate(10)->withQueryString();
+
+        // Kartu statistik (butuh tabel blog_views)
+        $todayViews = $hasLog ? BlogView::whereDate('viewed_at', now()->toDateString())->count() : 0;
+        $monthViews = $hasLog ? BlogView::whereBetween('viewed_at', [now()->startOfMonth(), now()])->count() : 0;
+        $yearViews = $hasLog ? BlogView::whereBetween('viewed_at', [now()->startOfYear(), now()])->count() : 0;
+
+        return view('admin.blog.index', compact('posts', 'todayViews', 'monthViews', 'yearViews'));
     }
 
     public function create()
@@ -51,18 +83,18 @@ class AdminBlogController extends Controller
             'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
-        $thumbnailPath = null;
-        if ($request->hasFile('thumbnail')) {
-            $thumbnailPath = $request->file('thumbnail')->store('thumbnails', 'public');
-        }
+        $thumbnailPath = $request->hasFile('thumbnail')
+            ? $request->file('thumbnail')->store('thumbnails', 'public')
+            : null;
 
         BlogPost::create([
             'judul' => $request->judul,
-            'slug' => Str::slug($request->judul),
-            'excerpt' => Str::limit(strip_tags($request->isi), 150),
+            'slug' => Str::slug($request->judul) . '-' . Str::random(6), // biar unik
+            'excerpt' => Str::limit(strip_tags($request->isi), 160),
             'isi' => $request->isi,
             'thumbnail' => $thumbnailPath,
             'user_id' => auth()->id(),
+            // 'published_at' => now(), // aktifkan kalau mau auto-publish
         ]);
 
         return redirect()->route('admin.blog.index')
@@ -71,7 +103,7 @@ class AdminBlogController extends Controller
 
     public function show($id)
     {
-        $post = BlogPost::with(['author', 'comments'])->findOrFail($id);
+        $post = BlogPost::with(['author', 'comments.user', 'category'])->findOrFail($id);
         return view('admin.blog.show', compact('post'));
     }
 
@@ -89,7 +121,16 @@ class AdminBlogController extends Controller
             'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
-        $data = $request->only(['judul', 'isi']);
+        $data = [
+            'judul' => $request->judul,
+            'isi' => $request->isi,
+            'excerpt' => Str::limit(strip_tags($request->isi), 160),
+        ];
+
+        // perbarui slug kalau judul berubah (opsional)
+        if ($blog->judul !== $request->judul) {
+            $data['slug'] = Str::slug($request->judul) . '-' . Str::random(6);
+        }
 
         if ($request->hasFile('thumbnail')) {
             $data['thumbnail'] = $request->file('thumbnail')->store('thumbnails', 'public');

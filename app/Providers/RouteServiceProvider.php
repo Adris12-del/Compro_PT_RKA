@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Route;
 
 class RouteServiceProvider extends ServiceProvider
 {
+    public const HOME = '/dashboard'; // redirect setelah login
+
     public function boot(): void
     {
         $this->configureRateLimiting();
@@ -24,17 +26,14 @@ class RouteServiceProvider extends ServiceProvider
         });
     }
 
-    /**
-     * Configure the rate limiters for the application.
-     */
     protected function configureRateLimiting(): void
     {
-        // Untuk login
+        // Batas percobaan login
         RateLimiter::for('login', function (Request $request) {
             return Limit::perMinute(5)->by($request->input('email') . $request->ip());
         });
 
-        // Untuk API (opsional, kalau mau batasi API umum)
+        // Rate limit API default
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });

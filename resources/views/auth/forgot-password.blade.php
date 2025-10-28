@@ -6,8 +6,8 @@
                 <div class="mx-auto h-16 w-16 flex items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 shadow-lg">
                     <x-authentication-card-logo class="w-8 h-8 text-white" />
                 </div>
-                <h2 class="mt-6 text-3xl font-bold text-gray-900">Reset your password</h2>
-                <p class="mt-2 text-sm text-gray-600">We'll send you a secure reset link</p>
+                <h2 class="mt-6 text-3xl font-bold text-gray-900">Atur Ulang Kata Sandi</h2>
+                <p class="mt-2 text-sm text-gray-600">Kami akan mengirimkan tautan reset yang aman</p>
             </div>
 
             <!-- Main Form Card -->
@@ -20,7 +20,7 @@
                         </svg>
                         <div class="ml-3">
                             <p class="text-sm text-blue-700 leading-relaxed">
-                                {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
+                                {{ __('Lupa kata sandi Anda? Tidak masalah. Cukup masukkan alamat email Anda dan kami akan mengirimkan tautan reset kata sandi untuk membuat yang baru.') }}
                             </p>
                         </div>
                     </div>
@@ -44,7 +44,7 @@
 
                     <!-- Email Field -->
                     <div class="space-y-2">
-                        <x-label for="email" value="{{ __('Email address') }}" class="text-sm font-semibold text-gray-700" />
+                        <x-label for="email" value="{{ __('Alamat Email') }}" class="text-sm font-semibold text-gray-700" />
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -58,7 +58,7 @@
                                      :value="old('email')" 
                                      required autofocus 
                                      autocomplete="username"
-                                     placeholder="Enter your email address" />
+                                     placeholder="Masukkan alamat email Anda" />
                         </div>
                     </div>
 
@@ -71,7 +71,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                                 </svg>
                             </span>
-                            {{ __('Send Reset Link') }}
+                            {{ __('Kirim Tautan Reset') }}
                         </button>
                     </div>
                 </form>
@@ -80,19 +80,19 @@
             <!-- Footer Section -->
             <div class="text-center space-y-3">
                 <p class="text-sm text-gray-600">
-                    Remember your password?
+                    Ingat kata sandi Anda?
                     <a href="{{ route('login') }}"
                        class="font-semibold text-blue-600 hover:text-blue-500 focus:outline-none focus:underline transition-colors duration-200">
-                        {{ __('Sign in here') }}
+                        {{ __('Masuk di sini') }}
                     </a>
                 </p>
                 
                 @if (Route::has('register'))
                     <p class="text-sm text-gray-600">
-                        Don't have an account?
+                        Belum punya akun?
                         <a href="{{ route('register') }}"
                            class="font-semibold text-blue-600 hover:text-blue-500 focus:outline-none focus:underline transition-colors duration-200">
-                            {{ __('Create one here') }}
+                            {{ __('Buat akun di sini') }}
                         </a>
                     </p>
                 @endif
@@ -106,8 +106,8 @@
                     </svg>
                     <div class="ml-3">
                         <p class="text-xs text-gray-600 leading-relaxed">
-                            For security reasons, the reset link will expire in 60 minutes. 
-                            If you don't receive the email within a few minutes, please check your spam folder.
+                            Demi alasan keamanan, tautan reset akan kedaluwarsa dalam 60 menit.  
+                            Jika Anda tidak menerima email dalam beberapa menit, harap periksa folder spam Anda.
                         </p>
                     </div>
                 </div>
@@ -118,37 +118,32 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Enhanced focus effects for email input
     const emailInput = document.getElementById('email');
     
+    // Fokus efek
     emailInput.addEventListener('focus', function() {
         this.parentElement.classList.add('ring-2', 'ring-blue-200');
     });
-    
     emailInput.addEventListener('blur', function() {
         this.parentElement.classList.remove('ring-2', 'ring-blue-200');
     });
     
-    // Email validation feedback
+    // Validasi email
     emailInput.addEventListener('input', function() {
         const email = this.value;
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        
-        // Remove any existing validation messages
         const existingMsg = this.parentElement.parentElement.querySelector('.validation-message');
-        if (existingMsg) {
-            existingMsg.remove();
-        }
+        if (existingMsg) existingMsg.remove();
         
         if (email.length > 0 && !emailRegex.test(email)) {
             const validationMsg = document.createElement('p');
             validationMsg.className = 'validation-message mt-1 text-xs text-red-500';
-            validationMsg.textContent = 'Please enter a valid email address';
+            validationMsg.textContent = 'Masukkan alamat email yang valid';
             this.parentElement.parentElement.appendChild(validationMsg);
         }
     });
     
-    // Loading state for submit button
+    // Loading state
     const form = document.querySelector('form');
     const submitBtn = form.querySelector('button[type="submit"]');
     const originalBtnText = submitBtn.innerHTML;
@@ -168,26 +163,23 @@ document.addEventListener('DOMContentLoaded', function() {
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            Sending...
+            Mengirim...
         `;
         
-        // Reset after 10 seconds if form submission fails
         setTimeout(() => {
             submitBtn.disabled = false;
             submitBtn.innerHTML = originalBtnText;
         }, 10000);
     });
     
-    // Auto-hide status messages after 10 seconds
+    // Auto-hide status messages
     const statusMessages = document.querySelectorAll('[class*="bg-green-50"], [class*="bg-red-50"]');
     statusMessages.forEach(message => {
         setTimeout(() => {
             message.style.opacity = '0';
             message.style.transform = 'translateY(-10px)';
             setTimeout(() => {
-                if (message.parentNode) {
-                    message.parentNode.removeChild(message);
-                }
+                if (message.parentNode) message.parentNode.removeChild(message);
             }, 300);
         }, 10000);
     });

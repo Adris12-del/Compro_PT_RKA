@@ -11,7 +11,7 @@
         <!-- Teks -->
         <div class="relative z-10 text-center text-white px-4">
             <h1 class="text-4xl md:text-5xl font-extrabold">PT. Rekan Kinerja Abadi</h1>
-            <p class="mt-4 text-lg md:text-xl">Pelatihan terdiri dari 80% praktik dan 20% Teori</p>
+            
         </div>
     </section>
 
@@ -259,7 +259,7 @@
         <div class="text-center mt-10">
             <a href="{{ route('blog.list') }}"
                class="bg-[#0f9cdc] text-white px-6 py-2.5 font-bold rounded-3xl shadow-lg hover:bg-[#476ba5] transition">
-                Tampilkan berita lainnya
+                Tampilkan blog lainnya
             </a>
         </div>
     </div>

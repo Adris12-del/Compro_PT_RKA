@@ -1,7 +1,7 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Detail Artikel')
-@section('page-title', 'Detail Artikel')
+@section('title', 'Detail Blog')
+@section('page-title', 'Detail Blog')
 
 @section('content')
 <div class="space-y-6">
@@ -13,7 +13,7 @@
                class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
                 <i class="fas fa-edit mr-2"></i>Edit
             </a>
-            <form method="POST" action="{{ route('admin.blog.destroy', $post) }}" onsubmit="return confirm('Yakin ingin menghapus artikel ini?')">
+            <form method="POST" action="{{ route('admin.blog.destroy', $post) }}" onsubmit="return confirm('Yakin ingin menghapus Blog ini?')">
                 @csrf
                 @method('DELETE')
                 <button type="submit" 

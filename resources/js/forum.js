@@ -327,34 +327,195 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         } catch (e) {}
     }
-    function startPolling() {
-        refreshOnline();
-        onlineInterval = setInterval(refreshOnline, 15000); // 15s
-        sendHeartbeat();
-        heartbeatInterval = setInterval(sendHeartbeat, 25000); // 25s
+// ===== Poll Modal =====
+ // ===== Poll Modal =====
+const pollModal = document.getElementById('poll-modal');
+const pollQ = document.getElementById('poll-q');
+const pollOptsEl = document.getElementById('poll-opts');
+const pollMulti = document.getElementById('poll-multi');
+
+document.getElementById('poll-multi').addEventListener('change', function () {
+    const pollMode = document.getElementById('poll-mode');
+    pollMode.textContent = this.checked ? 'Select one or more' : 'Select one';
+});
+
+function openPollModal() {
+    pollQ.value = "";
+    pollOptsEl.innerHTML = "";
+    addOptRow(); addOptRow(); // Minimal 2 opsi
+    pollMulti.checked = true;
+
+    pollModal.classList.remove('hidden');
+    pollModal.classList.add('flex');
+    setTimeout(() => pollQ.focus(), 0);
+}
+
+function closePollModal() {
+    pollModal.classList.add('hidden');
+    pollModal.classList.remove('flex');
+}
+
+function addOptRow(value = "") {
+    const rows = pollOptsEl.querySelectorAll('input[data-opt]');
+    if (rows.length >= 10) {
+        showError("Maksimum 10 opsi diperbolehkan.");
+        return;
     }
-    function stopPolling() {
-        if (onlineInterval) {
-            clearInterval(onlineInterval);
-            onlineInterval = null;
+    const id = `opt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const row = document.createElement('div');
+    row.className = "flex items-center gap-2";
+    row.innerHTML = `
+        <input type="text" data-opt class="flex-1 border rounded-lg px-3 py-2 text-sm
+               focus:outline-none focus:ring-1 focus:ring-emerald-500" placeholder="+ Add option" value="${value}">
+        <button type="button" aria-label="Remove" class="shrink-0 text-gray-400 hover:text-red-600">✕</button>
+    `;
+    row.querySelector('button').onclick = () => {
+        if (rows.length <= 2) return;
+        row.remove();
+    };
+    pollOptsEl.appendChild(row);
+}
+
+document.getElementById('btn-poll')?.addEventListener('click', openPollModal);
+document.getElementById('poll-add')?.addEventListener('click', () => addOptRow());
+document.getElementById('poll-cancel')?.addEventListener('click', closePollModal);
+
+document.getElementById('poll-send')?.addEventListener('click', async () => {
+    const q = (pollQ.value || "").trim();
+    const opts = [...pollOptsEl.querySelectorAll('input[data-opt]')]
+        .map(i => i.value.trim()).filter(Boolean);
+    if (!q) return showError("Question is required");
+    if (opts.length < 2) return showError("At least 2 options");
+    if (opts.length > 10) return showError("Maksimum 10 opsi diperbolehkan."); // Tambah validasi
+
+    try {
+        const res = await fetch("/forum/polls", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+                "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
+            },
+            body: JSON.stringify({ question: q, options: opts, multiple_choice: !!pollMulti.checked }),
+            credentials: "same-origin",
+            redirect: "manual",
+        });
+
+        const raw = await res.text();
+        let data = null;
+        try { data = JSON.parse(raw); } catch (_e) {
+            throw new Error(`Server ${res.status}. Body: ${raw.slice(0, 120)}…`);
         }
-        if (heartbeatInterval) {
-            clearInterval(heartbeatInterval);
-            heartbeatInterval = null;
+
+        if (!res.ok || data?.status !== "success") {
+            throw new Error(data?.message || `Gagal membuat poll (HTTP ${res.status})`);
         }
+
+        closePollModal();
+        attachmentMenu?.classList.add("hidden");
+        showSuccess("Poll berhasil dibuat!");
+        loadMessages?.();
+    } catch (e) {
+        console.error(e);
+        showError(e.message || "Gagal membuat poll");
+    }
+});
+  function addOptRow(value="") {
+    const id = `opt-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+    const row = document.createElement('div');
+    row.className = "flex items-center gap-2";
+    row.innerHTML = `
+      <input type="text" data-opt class="flex-1 border rounded-lg px-3 py-2 text-sm
+             focus:outline-none focus:ring-1 focus:ring-emerald-500" placeholder="+ Add option" value="${value}">
+      <button type="button" aria-label="Remove" class="shrink-0 text-gray-400 hover:text-red-600">✕</button>
+    `;
+    row.querySelector('button').onclick = () => {
+      // jangan biarkan kurang dari 2 opsi
+      if (pollOptsEl.querySelectorAll('input[data-opt]').length <= 2) return;
+      row.remove();
+    };
+    pollOptsEl.appendChild(row);
+  }
+
+  // === Vote Poll ===
+  
+  window.votePoll = async function (pollId) {
+    const wrap = document.getElementById(`poll_${pollId}`);
+    if (!wrap) {
+        console.error("Poll wrapper not found for ID:", pollId);
+        return;
     }
 
-    // --- lifecycle: mulai/stop tracking saat widget dibuka/ditutup ---
-    function startOnlineTracking() {
-        const ok = startEchoPresence();
-        if (!ok) startPolling();
-    }
-    function stopOnlineTracking() {
-        stopEchoPresence();
-        stopPolling();
-        setOnline(0);
-    }
+    const inputs = [...wrap.querySelectorAll('input[name="poll_' + pollId + '"]')];
+    const option_indexes = inputs
+        .filter(i => i.checked)
+        .map(i => parseInt(i.value))
+        .filter(n => Number.isFinite(n));
 
+    const prevVotes = JSON.parse(wrap.dataset.userVotes || "[]");
+
+    console.log("Voting for poll", pollId, "with options", option_indexes, "prev", prevVotes);
+
+    try {
+        const res = await fetch(`/forum/polls/${pollId}/vote`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+                "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
+            },
+            body: JSON.stringify({ option_indexes, prev_votes: prevVotes }),
+            credentials: "same-origin",
+            redirect: "manual",
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || data?.status !== "success") {
+            throw new Error(data?.message || `Vote gagal (HTTP ${res.status})`);
+        }
+
+        wrap.dataset.userVotes = JSON.stringify(data.user_votes || []);
+        inputs.forEach(i => {
+            i.checked = (data.user_votes || []).includes(parseInt(i.value));
+        });
+
+        showSuccess("Vote diperbarui!");
+        loadMessages?.();
+    } catch (e) {
+        console.error(e);
+        showError(e.message || "Vote gagal");
+    }
+};
+
+  // === Online Tracking ===
+  function startPolling() {
+    refreshOnline();
+    onlineInterval = setInterval(refreshOnline, 15000); // 15s
+    sendHeartbeat();
+    heartbeatInterval = setInterval(sendHeartbeat, 25000); // 25s
+  }
+  function stopPolling() {
+    if (onlineInterval) {
+      clearInterval(onlineInterval);
+      onlineInterval = null;
+    }
+    if (heartbeatInterval) {
+      clearInterval(heartbeatInterval);
+      heartbeatInterval = null;
+    }
+  }
+  function startOnlineTracking() {
+    const ok = startEchoPresence();
+    if (!ok) startPolling();
+  }
+  function stopOnlineTracking() {
+    stopEchoPresence();
+    stopPolling();
+    setOnline(0);
+  }
     function roleIsModOrAdmin(u) {
         const r = Number(u?.role_id ?? u?.roleId ?? 0);
         return r === 1 || r === 3 || !!u?.is_admin || !!u?.is_moderator;
@@ -1499,32 +1660,31 @@ document.addEventListener("visibilitychange", () => {
                 (a, b) => new Date(a.created_at) - new Date(b.created_at)
             );
 
-            let lastKey = null;
-            for (const msg of messagesAsc) {
-                messagesMap.set(msg.id, msg);
-                const key = getDateKey(msg.created_at);
-                if (key !== lastKey) {
-                    const label = dateLabelForKey(key);
-                    const bgColor = isTodayKey(key)
-                        ? "bg-green-100 text-green-800"
-                        : isYesterdayKey(key)
-                        ? "bg-blue-100 text-blue-800"
-                        : "bg-gray-200 text-gray-700";
+           let lastKey = null;
+for (const msg of messagesAsc) {
+  messagesMap.set(msg.id, msg);
+  const key = getDateKey(msg.created_at);
+  if (key !== lastKey) {
+    const label = dateLabelForKey(key);
+    const bgColor = isTodayKey(key)
+      ? "bg-green-100 text-green-800"
+      : isYesterdayKey(key)
+      ? "bg-blue-100 text-blue-800"
+      : "bg-gray-200 text-gray-700";
 
-                    messagesListEl.insertAdjacentHTML(
-                        "beforeend",
-                        `<div class="flex justify-center my-4">
-             <span class="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] ${bgColor} shadow mb-3">
-               <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                   d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2z" />
-               </svg>
-               ${label}
-             </span>
-           </div>`
-                    );
-                    lastKey = key;
-                }
+    messagesListEl.insertAdjacentHTML(
+      "beforeend",
+      `<div class="flex justify-center my-4">
+         <span class="inline-flex items-center justify-center ${bgColor}
+                      px-4 py-1.5 rounded-full text-[11px] font-medium tracking-wide shadow mb-3
+                      min-w-[140px] text-center whitespace-nowrap">
+           ${label}
+         </span>
+       </div>`
+    );
+    lastKey = key;
+  }
+
 
                 try {
                     messagesListEl.insertAdjacentHTML(
@@ -1658,28 +1818,29 @@ document.addEventListener("visibilitychange", () => {
     }
 
     // === Render Message (updated for WA-like styling with smaller time font) ===
-   function renderMessage(msg) {
-    const isOwn =
-        !!currentUser && String(msg.user?.id) === String(currentUser.id);
-    const canModerate =
-        currentUser &&
-        (currentUser.role_id === 1 || currentUser.role_id === 3);
-    // — detect role robust —
-    const asBool = (v) =>
-        v === true || v === 1 || v === "1" || v === "true";
-    const roleId = Number(msg.user?.role_id ?? msg.user?.roleId ?? 0);
-    const isAdminSender =
-        asBool(msg.user?.is_admin ?? msg.user?.isAdmin) || roleId === 1;
-    const isModSender =
-        asBool(msg.user?.is_moderator ?? msg.user?.isModerator) ||
-        roleId === 3;
-    const ag = aggregateReactions(msg);
-    const topEmoji = ag.length ? ag[0].emoji : "＋";
-    // — name + badges —
-    const nameLine = msg.user
-        ? `<div class="text-sm font-medium mb-1 ${
-              isModSender ? "text-blue-700" : "text-emerald-700"
-          } flex items-center">
+    function renderMessage(msg) {
+        const isOwn =
+            !!currentUser && String(msg.user?.id) === String(currentUser.id);
+        const canModerate =
+            currentUser &&
+            (currentUser.role_id === 1 || currentUser.role_id === 3);
+
+        // — detect role robust —
+        const asBool = (v) =>
+            v === true || v === 1 || v === "1" || v === "true";
+        const roleId = Number(msg.user?.role_id ?? msg.user?.roleId ?? 0);
+        const isAdminSender =
+            asBool(msg.user?.is_admin ?? msg.user?.isAdmin) || roleId === 1;
+        const isModSender =
+            asBool(msg.user?.is_moderator ?? msg.user?.isModerator) ||
+            roleId === 3;
+        const ag = aggregateReactions(msg);
+        const topEmoji = ag.length ? ag[0].emoji : "＋";
+        // — name + badges —
+        const nameLine = msg.user
+            ? `<div class="text-sm font-medium mb-1 ${
+                  isModSender ? "text-blue-700" : "text-emerald-700"
+              } flex items-center">
          ${escapeHtml(msg.user.name)}
          ${
              isAdminSender
@@ -1692,313 +1853,463 @@ document.addEventListener("visibilitychange", () => {
                  : ""
          }
        </div>`
-        : "";
-    // Reply preview
-    let replySection = "";
-    if (msg.reply_to) {
-        replySection = `
-            <button type="button"
-                    onclick="jumpToMessage(${msg.reply_to.id})"
-                    class="block mb-2 text-left px-2 py-1 text-xs rounded bg-gray-50 border-l-2 border-gray-300 text-gray-600 hover:bg-gray-100">
-                <span class="font-medium">${escapeHtml(
-                    msg.reply_to.user_name
-                )}:</span>
-                <span class="truncate">${escapeHtml(
-                    msg.reply_to.message
-                )}</span>
-            </button>`;
-    }
-    // Konten pesan
-    let messageContent = "";
-    switch (msg.message_type) {
-        case "poll": {
-            const isOwn = msg.sender === "me";
-            const p = msg.poll || {};
-            const opts = Array.isArray(p.options) ? p.options : [];
-            const counts = Array.isArray(p.vote_counts) ? p.vote_counts : Array(opts.length).fill(0);
-            const total = counts.reduce((a,b)=>a+b,0);
-            const userVotes = Array.isArray(p.user_votes) ? p.user_votes : [];
-            const isMulti = !!p.multiple_choice;
-            const choiceType = isMulti ? "checkbox" : "radio";
-            const rows = opts.map((text, idx) => {
-                const votes = counts[idx] || 0;
-                const pct = total ? Math.round((votes / total) * 100) : 0;
-                const checked = userVotes.includes(idx);
-                return `
-                    <label class="block cursor-pointer select-none">
-                        <div class="flex items-center gap-3">
-                            <input type="${choiceType}" name="poll_${p.id}" value="${idx}"
-                                class="peer sr-only vn-poll" ${checked ? "checked" : ""}
-                                onchange="window.autoVotePoll && autoVotePoll(${p.id})">
-                            <span class="relative inline-flex items-center justify-center w-7 h-7 shrink-0">
-                                <span class="absolute inset-0 rounded-full border bg-white
-                                    ${checked ? "border-emerald-700 bg-emerald-700" : "border-slate-300"}
-                                    peer-checked:border-emerald-700 peer-checked:bg-emerald-700 transition"></span>
-                                <svg class="relative w-4 h-4 text-white ${checked ? "opacity-100" : "opacity-0"} peer-checked:opacity-100 transition"
-                                    viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M9 16.2 4.8 12 3.4 13.4 9 19 21 7 19.6 5.6z"/>
-                                </svg>
-                            </span>
-                            <div class="flex-1 min-w-0">
-                                <div class="vn-opt-text text-[16px] leading-tight">${escapeHtml(text)}</div>
-                                <div class="mt-2 h-2 rounded-full bg-emerald-100 overflow-hidden">
-                                    <div class="h-full bg-emerald-700" style="width:${pct}%"></div>
-                                </div>
-                            </div>
-                            <div class="vn-opt-count w-9 text-sm text-gray-600 flex items-center justify-end gap-1">
-                                <svg viewBox="0 0 24 24" class="w-4 h-4 text-gray-400" fill="currentColor">
-                                    <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.3 0-10 1.7-10 5v1h20v-1c0-3.3-6.7-5-10-5Z"/>
-                                </svg>
-                                ${votes}
-                            </div>
-                        </div>
-                    </label>
-                `;
-            }).join("");
-            messageContent = `
-                <div id="poll_${p.id}" data-poll-id="${p.id}" data-multi="${isMulti ? 1 : 0}"
-                    class="rounded-2xl ${isOwn ? "ml-auto" : ""} bg-white border border-emerald-200 max-w-[480px] overflow-hidden">
-                    <div class="px-5 pt-4 pb-3">
-                        <div class="text-[18px] font-semibold">${escapeHtml(p.question || "")}</div>
-                        <div class="mt-3 space-y-4">${rows}</div>
-                    </div>
-                    <div class="px-5 py-3 border-t bg-white">
-                        <button class="ml-auto px-4 py-2 rounded-xl border text-emerald-700 border-emerald-300 hover:bg-emerald-50"
-                                onclick="window.showPollVotes && showPollVotes(${p.id})">
-                            View votes
-                        </button>
-                    </div>
-                </div>
-            `;
-            break;
+            : "";
+
+        // Reply preview
+        let replySection = "";
+        if (msg.reply_to) {
+            replySection = `
+                <button type="button"
+                        onclick="jumpToMessage(${msg.reply_to.id})"
+                        class="block mb-2 text-left px-2 py-1 text-xs rounded bg-gray-50 border-l-2 border-gray-300 text-gray-600 hover:bg-gray-100">
+                    <span class="font-medium">${escapeHtml(
+                        msg.reply_to.user_name
+                    )}:</span>
+                    <span class="truncate">${escapeHtml(
+                        msg.reply_to.message
+                    )}</span>
+                </button>`;
         }
-        case "location": {
-            const isMine = msg.sender === "me";
-            const { lat, lng } = getLocationFromMsg(msg);
-            const hasCoord = Number.isFinite(lat) && Number.isFinite(lng);
-            const z = 16;
-            const embed = hasCoord ? `https://www.google.com/maps?q=${lat},${lng}&z=${z}&output=embed` : "#";
-            const link = hasCoord ? `https://www.google.com/maps?q=${lat},${lng}&z=${z}` : "#";
-            messageContent = `
-                <div class="relative overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-sm max-w-[360px]
-                            ${isMine ? "ml-auto" : ""}">
-                    <iframe
-                        src="${embed}"
-                        class="block w-full h-[200px] pointer-events-none"
-                        loading="lazy"
-                        referrerpolicy="no-referrer-when-downgrade"
-                        aria-hidden="true">
-                    </iframe>
-                    <a href="${link}" target="_blank" rel="noopener"
-                        class="absolute inset-0" aria-label="Buka di Google Maps"></a>
-                </div>
-            `;
-            break;
-        }
-        case "contact": {
-            const isMine = msg.sender === "me";
-            const { name = "", phone = "" } = getContactFromMsg(msg);
-            const cleaned = phone.replace(/[^\d+]/g, "");
-            messageContent = `
-                <div class="px-3 py-2 rounded-2xl border max-w-[320px]
-                            ${isMine ? "bg-emerald-50 ml-auto border-emerald-100" : "bg-white border-gray-200"}">
-                    <div class="min-w-0">
-                        ${name ? `<div class="text-sm font-semibold truncate">${escapeHtml(name)}</div>` : ""}
-                        ${
-                            cleaned
-                                ? `<a href="tel:${cleaned}" class="block text-xs text-gray-600 hover:underline truncate">${escapeHtml(phone)}</a>`
-                                : ""
-                        }
-                    </div>
-                </div>
-            `;
-            break;
-        }
-        case "text":
-            messageContent = `<p class="text-[13px] leading-relaxed">${escapeHtml(msg.message || "")}</p>`;
-            break;
-        case "image":
-            messageContent = `
-                <div>
-                    <img
-                        src="${msg.attachment_url}"
-                        class="max-w-[220px] rounded-lg cursor-pointer"
-                        onclick="window.open('${msg.attachment_url}', '_blank')"
-                    >
-                </div>`;
-            break;
-        case "video": {
-            const url = msg.attachment_url || "";
-            const ext = (url.split("?")[0].split(".").pop() || "").toLowerCase();
-            const mime = ext === "mp4" ? "video/mp4" : ext === "webm" ? "video/webm" : "video/mp4";
-            messageContent = `
-                <div class="relative">
-                    <video controls playsinline preload="metadata" class="max-w-[220px] rounded-lg" src="${url}">
-                        <source src="${url}" type="${mime}">
-                    </video>
-                </div>`;
-            break;
-        }
-        case "document": {
-            const url = msg.attachment_url || "";
-            let name = msg?.metadata?.filename || "";
-            if (!name && url) {
+        // ==== Doc card helpers (namespaced, biar gak bentrok) ====
+        (function () {
+            if (window.DocCard) return; // jangan redeclare
+            const NS = (window.DocCard = {});
+
+            NS.bytesHuman = function (b = 0) {
+                if (!b) return "0 B";
+                const u = ["B", "KB", "MB", "GB"];
+                let i = 0;
+                while (b >= 1024 && i < u.length - 1) {
+                    b /= 1024;
+                    i++;
+                }
+                return `${b.toFixed(b < 10 && i ? 1 : 0)} ${u[i]}`;
+            };
+
+            NS.extFrom = function (meta = {}, url = "") {
+                if (meta.filename?.includes("."))
+                    return meta.filename.split(".").pop().toLowerCase();
+                if (meta.mime?.includes("/"))
+                    return meta.mime.split("/")[1].toLowerCase();
                 try {
                     const p = new URL(url, location.href).pathname;
-                    name = decodeURIComponent((p.split("/").pop() || "").split("?")[0]);
+                    const n = decodeURIComponent(
+                        (p.split("/").pop() || "").split("?")[0]
+                    );
+                    if (n.includes("."))
+                        return n.split(".").pop().toLowerCase();
+                } catch {}
+                return "";
+            };
+
+            NS.typePretty = function (ext) {
+                const map = {
+                    pdf: "PDF Document",
+                    doc: "Microsoft Word Document",
+                    docx: "Microsoft Word Document",
+                    xls: "Microsoft Excel Worksheet",
+                    xlsx: "Microsoft Excel Worksheet",
+                    ppt: "Microsoft PowerPoint Presentation",
+                    pptx: "Microsoft PowerPoint Presentation",
+                    csv: "CSV",
+                    txt: "Text File",
+                    md: "Markdown",
+                };
+                return map[ext] || (ext ? ext.toUpperCase() + " File" : "File");
+            };
+
+            NS.badge = (ext) => (ext || "FILE").toUpperCase();
+
+            // Ikon “rasa Office” pakai SVG (ringan & tanpa dependensi)
+            NS.ICONS = {
+                ppt: `<img src="/icons/powerpoint.png" class="w-9 h-9" alt="PowerPoint">`,
+                doc: `<img src="/icons/word.png" class="w-9 h-9" alt="Word">`,
+                xls: `<img src="/icons/excel.png" class="w-9 h-9" alt="Excel">`,
+                pdf: `<img src="/icons/pdf.png" class="w-9 h-9" alt="PDF">`,
+                file: `<img src="/icons/file.png" class="w-9 h-9" alt="File">`,
+            };
+
+            NS.iconFor = function (ext) {
+                if (["doc", "docx"].includes(ext)) return NS.ICONS.doc;
+                if (["xls", "xlsx", "csv"].includes(ext)) return NS.ICONS.xls;
+                if (["ppt", "pptx"].includes(ext)) return NS.ICONS.ppt;
+                if (ext === "pdf") return NS.ICONS.pdf;
+                if (["zip", "rar", "7z"].includes(ext)) return NS.ICONS.zip;
+                return NS.ICONS.file;
+            };
+
+            NS.absoluteUrl = (u) => {
+                try {
+                    return new URL(u, location.href).href;
                 } catch {
-                    name = url.split("/").pop() || "Dokumen";
+                    return u;
                 }
-            }
-            if (!name) name = "Dokumen";
-            const ext = DocCard.extFrom(msg?.metadata, url);
-            const pretty = DocCard.typePretty(ext);
-            const badge = DocCard.badge(ext);
-            const size = msg?.metadata?.size
-                ? DocCard.bytesHuman(+msg.metadata.size)
-                : "";
-            const openHref = DocCard.openHref(url, msg?.metadata);
-            messageContent = `
-                <div class="rounded-2xl border border-gray-200 bg-white/90">
-                    <div class="flex items-start gap-3 px-3 pt-3">
-                        ${DocCard.iconFor(ext)}
-                        <div class="min-w-0 flex-1">
-                            <div class="text-[15px] font-semibold truncate">${escapeHtml(name)}</div>
-                            <div class="text-[12px] text-gray-500">${[size, pretty].filter(Boolean).join(", ")}</div>
-                        </div>
-                        <span class="ml-2 text-[11px] px-2 py-0.5 rounded bg-gray-100 border text-gray-600">${badge}</span>
+            };
+
+            // ====== OPEN: coba launch native app (Windows), kalau gagal fallback ke viewer web ======
+            NS.openHref = function (url, meta = {}) {
+                const abs = NS.absoluteUrl(url);
+                const ext = NS.extFrom(meta, url);
+
+                // bisa dirender browser langsung
+                if (
+                    [
+                        "jpg",
+                        "jpeg",
+                        "png",
+                        "gif",
+                        "webp",
+                        "svg",
+                        "pdf",
+                        "mp4",
+                        "webm",
+                        "mp3",
+                        "wav",
+                        "txt",
+                    ].includes(ext)
+                ) {
+                    return abs;
+                }
+
+                // 1) skema Windows Office (jika terpasang) — efeknya buka aplikasi
+                if (["doc", "docx"].includes(ext))
+                    return `ms-word:ofe|u|${abs}`;
+                if (["xls", "xlsx", "csv"].includes(ext))
+                    return `ms-excel:ofe|u|${abs}`;
+                if (["ppt", "pptx"].includes(ext))
+                    return `ms-powerpoint:ofe|u|${abs}`;
+
+                // 2) fallback web viewer Office (tidak download)
+                if (
+                    ["doc", "docx", "xls", "xlsx", "ppt", "pptx"].includes(ext)
+                ) {
+                    return (
+                        "https://view.officeapps.live.com/op/view.aspx?src=" +
+                        encodeURIComponent(abs)
+                    );
+                }
+
+                // 3) tipe lain → biarkan browser (mungkin download)
+                return abs;
+            };
+
+            // Klik “Open” yang mencoba ms- scheme dahulu, lalu fallback viewer web (agar cross OS)
+            NS.handleOpenClick = function (ev, url, meta = {}) {
+                const abs = NS.absoluteUrl(url);
+                const ext = NS.extFrom(meta, url);
+                const msUri = NS.openHref(url, meta);
+
+                // kalau msUri sudah berupa https viewer/abs, biar default <a> jalan
+                if (msUri.startsWith("http")) return;
+
+                // coba launch app native
+                ev.preventDefault();
+                const wnd = window.open(msUri, "_self"); // gunakan _self agar skema dipanggil
+                // jika OS tak kenal skema → fallback ke viewer web setelah 700ms
+                setTimeout(() => {
+                    const isOffice = [
+                        "doc",
+                        "docx",
+                        "xls",
+                        "xlsx",
+                        "ppt",
+                        "pptx",
+                    ].includes(ext);
+                    const viewer = isOffice
+                        ? "https://view.officeapps.live.com/op/view.aspx?src=" +
+                          encodeURIComponent(abs)
+                        : abs;
+                    window.open(viewer, "_blank");
+                }, 700);
+            };
+        })();
+
+        // Konten pesan
+        let messageContent = "";
+        switch (msg.message_type) {
+       // === di switch (msg.message_type) ===
+  case "poll": {
+    const isOwn = msg.sender === "me";
+    const p = msg.poll || {};
+    const opts = Array.isArray(p.options) ? p.options.slice(0, 10) : [];
+    const counts = Array.isArray(p.vote_counts) ? p.vote_counts.slice(0, 10) : Array(opts.length).fill(0);
+    const total = p.total_votes || counts.reduce((a, b) => a + b, 0);
+    const userVotes = Array.isArray(p.user_votes) ? p.user_votes : [];
+    const isMulti = !!p.multiple_choice;
+
+    const rows = opts.map((text, idx) => {
+        const votes = counts[idx] || 0;
+        const pct = total > 0 ? Math.round((votes / total) * 100) : 0;
+        const checked = userVotes.includes(idx);
+        const inputType = isMulti ? "checkbox" : "radio";
+
+        return `
+            <label class="cursor-pointer select-none flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg">
+                <input type="${inputType}" 
+                       name="poll_${p.id}" 
+                       value="${idx}" 
+                       class="hidden peer" 
+                       ${checked ? "checked" : ""} 
+                       onchange="votePoll(${p.id})" />
+                <span class="relative inline-flex items-center justify-center w-5 h-5">
+                    <span class="absolute inset-0 rounded-full border-2
+                                ${checked ? 'border-emerald-600 bg-emerald-600' : 'border-gray-300 bg-white'}"></span>
+                    <svg class="relative w-3 h-3 text-white ${checked ? 'opacity-100' : 'opacity-0'} transition-opacity"
+                         viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M9 16.2 4.8 12 3.4 13.4 9 19 21 7 19.6 5.6z"/>
+                    </svg>
+                </span>
+                <div class="flex-1 min-w-0">
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="truncate">${escapeHtml(text)}</span>
+                        <span class="text-gray-500">${votes}</span>
                     </div>
-                    <div class="grid grid-cols-2 gap-2 px-3 pb-3 pt-3">
-                        <a href="${openHref}"
-                        class="text-center px-3 py-2 rounded-lg border bg-white hover:bg-gray-50 text-sm"
-                        onclick="DocCard.handleOpenClick(event, '${url.replace(/'/g, "\\'")}', ${JSON.stringify(msg?.metadata || {})})">
-                        Open
-                        </a>
-                        <a href="${url}" download
-                        class="text-center px-3 py-2 rounded-lg border bg-white hover:bg-gray-50 text-sm">
-                        Save as…
-                        </a>
+                    <div class="mt-1 h-1.5 rounded-full bg-gray-200 overflow-hidden">
+                        <div class="h-full bg-emerald-600" style="width: ${pct}%"></div>
                     </div>
-                </div>`;
-            break;
-        }
-        case "voice": {
-            const audioId = `vn-${msg.id}`;
-            const src = msg.attachment_url || "";
-            const isMine = msg.sender === "me";
-            messageContent = `
-                <div class="vn-player flex items-center gap-3 px-3 py-2 rounded-2xl max-w-[360px]
-                            ${isMine ? "bg-emerald-100 ml-auto" : "bg-white"}"
-                            data-audio-id="${audioId}" data-src="${src}">
-                    <audio id="${audioId}" src="${src}" preload="auto"></audio>
-                    <button type="button"
-                        class="vn-play shrink-0 inline-flex items-center justify-center w-6 h-6 text-green-600 hover:text-green-700"
-                        aria-label="Play/Pause">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 block" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M8 5v14l11-7z"/>
-                        </svg>
-                    </button>
-                    <div class="flex-1 min-w-0 h-6 flex items-center">
-                        <input type="range"
-                            class="vn-seek w-full h-1 bg-gray-300 rounded-full accent-emerald-600 m-0 p-0 focus:outline-none focus:ring-0"
-                            min="0" max="100" step="0.1" value="0">
-                    </div>
-                    <span class="vn-current shrink-0 text-[12px] leading-none tabular-nums text-gray-600">0:00</span>
                 </div>
-            `;
-            // Initialize voice player after DOM insertion
-            setTimeout(() => initializeVoicePlayer(audioId), 0);
-            break;
-        }
-        default: {
-            // Combine message content with reactions HTML
-            messageContent = `<p class="text-[13px] leading-relaxed">${escapeHtml(msg.message || "")}</p>`;
-            // Removed the unused const declaration and integrate reactions
-            // Ensure reactions are rendered consistently with other cases
-        }
-    }
-    const short = isShortMessage(msg);
-    const minW = short ? "min-width:clamp(14ch,42vw,260px);" : "";
-    return `
-        <div class="mb-2 flex ${isOwn ? "justify-end" : "justify-start"} msg-item relative"
-            id="msg-${msg.id}" data-message-id="${msg.id}" data-user-id="${msg.user.id}"
-            data-sender-admin="${isAdminSender ? 1 : 0}" data-sender-mod="${isModSender ? 1 : 0}">
-            <div class="relative max-w-[75%] px-3 py-2 rounded-2xl shadow-sm border text-sm
-                        ${isOwn
-                            ? "bg-green-100 border-green-200 rounded-br-none chat-bubble chat-bubble--right"
-                            : "bg-white border-gray-200 rounded-bl-none chat-bubble chat-bubble--left"}"
-                style="${minW}">
-                ${replySection}
-                ${nameLine}
-                ${messageContent}
-                <div class="mt-1 flex justify-between items-center">
-                    <span class="text-[10px] text-gray-500">${formatTime(msg.created_at)}</span>
-                </div>
-                <div class="reactions-float"
-                    style="position:absolute; right:-12px; bottom:-12px; display:flex; align-items:center; z-index:3;">
-                    ${renderReactionsHTML(msg, isOwn ? "right" : "left")}
-                </div>
-            </div>
-        </div>`;
+            </label>
+        `;
+    }).join("");
+
+    messageContent = `
+    <div id="poll_${p.id}" data-poll-id="${p.id}" data-multi="${isMulti ? 1 : 0}"
+         data-user-votes="${JSON.stringify(userVotes)}"
+         class="${isOwn ? 'ml-auto' : ''} max-w-[480px]">
+        <div>
+            <div class="text-sm font-medium text-gray-700">${escapeHtml(p.question || "")}</div>
+            <div class="text-xs text-gray-500 mt-1">${isMulti ? "Select one or more" : "Select one"}</div>
+            <div class="mt-3 space-y-2">${rows}</div>
+        </div>
+    </div>
+`;
+
+    break;
 }
 
-    
-   // auto vote (debounce biar nggak spam)
-const _pollDebounce = {};
-window.autoVotePoll = function(pollId){
-  clearTimeout(_pollDebounce[pollId]);
-  _pollDebounce[pollId] = setTimeout(() => votePoll(pollId), 180);
-};
+            case "location": {
+    const isMine = msg.sender === "me";
+    const { lat, lng } = getLocationFromMsg(msg);
+    const hasCoord = Number.isFinite(lat) && Number.isFinite(lng);
 
-// modal sederhana
-function ensurePollModal(){
-  if (document.getElementById("poll-view-modal")) return;
-  document.body.insertAdjacentHTML("beforeend", `
-    <div id="poll-view-modal" class="fixed inset-0 hidden items-center justify-center z-[90]">
-      <div class="absolute inset-0 bg-black/50" onclick="closePollModal()"></div>
-      <div class="relative bg-white rounded-2xl w-full max-w-md mx-4 shadow-xl">
-        <div class="px-5 pt-4 pb-3 border-b">
-          <div id="pvm-title" class="text-base font-semibold">Poll votes</div>
+    // Google Maps: iframe untuk preview, anchor overlay untuk klik
+    const z = 16;
+    const embed = hasCoord ? `https://www.google.com/maps?q=${lat},${lng}&z=${z}&output=embed` : "#";
+    const link  = hasCoord ? `https://www.google.com/maps?q=${lat},${lng}&z=${z}` : "#";
+
+    messageContent = `
+        <div class="relative overflow-hidden rounded-2xl ring-1 ring-black/5 shadow-sm max-w-[360px]
+                    ${isMine ? "ml-auto" : ""}">
+        <iframe
+            src="${embed}"
+            class="block w-full h-[200px] pointer-events-none"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            aria-hidden="true">
+        </iframe>
+        <a href="${link}" target="_blank" rel="noopener"
+            class="absolute inset-0" aria-label="Buka di Google Maps"></a>
         </div>
-        <div id="pvm-body" class="px-5 py-3 space-y-3 max-h-[60vh] overflow-y-auto"></div>
-        <div class="px-5 py-3 border-t flex justify-end">
-          <button class="px-3 py-1.5 rounded-lg border hover:bg-gray-50" onclick="closePollModal()">Close</button>
-        </div>
+    `;
+    break;
+    }
+
+
+       case "contact": {
+  const isMine = msg.sender === "me";
+  const { name = "", phone = "" } = getContactFromMsg(msg); // ambil dari attachment_data/data (support JSON string)
+  const cleaned = phone.replace(/[^\d+]/g, "");             // biarkan +, buang selain digit
+
+  messageContent = `
+    <div class="px-3 py-2 rounded-2xl border max-w-[320px]
+                ${isMine ? "bg-emerald-50 ml-auto border-emerald-100" : "bg-white border-gray-200"}">
+      <div class="min-w-0">
+        ${name ? `<div class="text-sm font-semibold truncate">${escapeHtml(name)}</div>` : ""}
+        ${
+          cleaned
+            ? `<a href="tel:${cleaned}" class="block text-xs text-gray-600 hover:underline truncate">${escapeHtml(phone)}</a>`
+            : ""
+        }
       </div>
     </div>
-  `);
+  `;
+  break;
 }
-window.closePollModal = () => document.getElementById("poll-view-modal")?.classList.add("hidden");
 
-window.showPollVotes = function(pollId){
-  const box = document.getElementById(`poll_${pollId}`);
-  if (!box) return;
-  ensurePollModal();
+            case "text":
+                messageContent = `<p class="text-[13px] leading-relaxed">${escapeHtml(
+                    msg.message || ""
+                )}</p>`;
+                break;
+           case "image":
+  messageContent = `
+    <div>
+      <img
+        src="${msg.attachment_url}"
+        class="max-w-[220px] rounded-lg cursor-pointer"
+        onclick="window.open('${msg.attachment_url}', '_blank')"
+      >
+    </div>`;
+  break;
+   case "video": {
+  const url = msg.attachment_url || "";
+  const ext = (url.split("?")[0].split(".").pop() || "").toLowerCase();
+  const mime = ext === "mp4" ? "video/mp4" : ext === "webm" ? "video/webm" : "video/mp4";
+  messageContent = `
+    <div class="relative">
+      <video controls playsinline preload="metadata" class="max-w-[220px] rounded-lg" src="${url}">
+        <source src="${url}" type="${mime}">
+      </video>
+    </div>`;
+  break;
+}
+            case "document": {
+                const url = msg.attachment_url || "";
 
-  const title = box.querySelector(".font-semibold")?.textContent?.trim() || "Poll votes";
-  document.getElementById("pvm-title").textContent = title;
+                // nama file
+                let name = msg?.metadata?.filename || "";
+                if (!name && url) {
+                    try {
+                        const p = new URL(url, location.href).pathname;
+                        name = decodeURIComponent(
+                            (p.split("/").pop() || "").split("?")[0]
+                        );
+                    } catch {
+                        name = url.split("/").pop() || "Dokumen";
+                    }
+                }
+                if (!name) name = "Dokumen";
 
-  const items = [...box.querySelectorAll("label")].map(row => {
-    const text  = row.querySelector(".vn-opt-text")?.textContent?.trim() || "";
-    const count = row.querySelector(".vn-opt-count")?.textContent?.trim() || "0";
-    const w     = row.querySelector('[style^="width:"]')?.getAttribute("style") || "width:0%";
-    return `
-      <div class="border rounded-xl p-3">
-        <div class="text-[14px] font-medium">${text}</div>
-        <div class="mt-2 h-2 rounded-full bg-emerald-100 overflow-hidden">
-          <div class="h-full bg-emerald-700" style="${w}"></div>
+                const ext = DocCard.extFrom(msg?.metadata, url);
+                const pretty = DocCard.typePretty(ext); // contoh: Microsoft PowerPoint Presentation
+                const badge = DocCard.badge(ext); // contoh: PPTX
+                const size = msg?.metadata?.size
+                    ? DocCard.bytesHuman(+msg.metadata.size)
+                    : "";
+
+                const openHref = DocCard.openHref(url, msg?.metadata); // bisa ms- scheme / viewer / raw
+
+                messageContent = `
+    <div class="rounded-2xl border border-gray-200 bg-white/90">
+      <div class="flex items-start gap-3 px-3 pt-3">
+        ${DocCard.iconFor(ext)}
+        <div class="min-w-0 flex-1">
+          <div class="text-[15px] font-semibold truncate">${escapeHtml(
+              name
+          )}</div>
+          <div class="text-[12px] text-gray-500">${[size, pretty]
+              .filter(Boolean)
+              .join(", ")}</div>
         </div>
-        <div class="mt-1 text-[12px] text-gray-600">${count} votes</div>
+        <span class="ml-2 text-[11px] px-2 py-0.5 rounded bg-gray-100 border text-gray-600">${badge}</span>
       </div>
-    `;
-  }).join("");
 
-  document.getElementById("pvm-body").innerHTML = items || '<div class="text-sm text-gray-600">No votes yet.</div>';
-  const modal = document.getElementById("poll-view-modal");
-  modal.classList.remove("hidden");
-  modal.classList.add("flex");
-};
+      <div class="grid grid-cols-2 gap-2 px-3 pb-3 pt-3">
+        <a href="${openHref}"
+           class="text-center px-3 py-2 rounded-lg border bg-white hover:bg-gray-50 text-sm"
+           onclick="DocCard.handleOpenClick(event, '${url.replace(
+               /'/g,
+               "\\'"
+           )}', ${JSON.stringify(msg?.metadata || {})})">
+           Open
+        </a>
+        <a href="${url}" download
+           class="text-center px-3 py-2 rounded-lg border bg-white hover:bg-gray-50 text-sm">
+           Save as…
+        </a>
+      </div>
+    </div>`;
+                break;
+            }
+   case "voice": {
+  const audioId = `vn-${msg.id}`;
+  const src = msg.attachment_url || "";
+  const isMine = msg.sender === "me";
 
+  messageContent = `
+    <div class="vn-player flex items-center gap-3 px-3 py-2 rounded-2xl max-w-[360px]
+                ${isMine ? "bg-emerald-100 ml-auto" : "bg-white"}"
+                data-audio-id="${audioId}" data-src="${src}">
+
+      <!-- Hidden preloaded audio -->
+      <audio id="${audioId}" src="${src}" preload="auto"></audio>
+
+      <!-- Play -->
+      <button type="button"
+        class="vn-play shrink-0 inline-flex items-center justify-center w-6 h-6 text-green-600 hover:text-green-700"
+        aria-label="Play/Pause">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 block" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+      </button>
+
+      <!-- Slider -->
+      <div class="flex-1 min-w-0 h-6 flex items-center">
+        <input type="range"
+          class="vn-seek w-full h-1 bg-gray-300 rounded-full accent-emerald-600 m-0 p-0 focus:outline-none focus:ring-0"
+          min="0" max="100" step="0.1" value="0">
+      </div>
+
+      <!-- Timer -->
+      <span class="vn-current shrink-0 text-[12px] leading-none tabular-nums text-gray-600">0:00</span>
+    </div>
+  `;
+  break;
+}
+
+
+            default:
+                messageContent = `<p class="text-[13px] leading-relaxed">${escapeHtml(
+                    msg.message || ""
+                )}</p>`;
+                const reactionsHTML = renderReactionsHTML(msg); // <= TAMBAH BARIS INI
+        }
+
+        // Tidak ada tombol aksi di sini, akan ditangani oleh klik kanan
+        const short =
+            (msg.text || msg.body || msg.message || "").trim().length <= 12;
+        const minW = short ? "min-width:clamp(14ch,42vw,260px);" : "";
+
+        return `
+<div class="mb-2 flex ${
+            isOwn ? "justify-end" : "justify-start"
+        } msg-item relative"
+     id="msg-${msg.id}" data-message-id="${msg.id}" data-user-id="${
+            msg.user.id
+        }"
+     data-sender-admin="${isAdminSender ? 1 : 0}" data-sender-mod="${
+            isModSender ? 1 : 0
+        }">
+
+  <div class="relative max-w-[75%] px-3 py-2 rounded-2xl shadow-sm border text-sm
+              ${
+                  isOwn
+                      ? "bg-green-100 border-green-200 rounded-br-none chat-bubble chat-bubble--right"
+                      : "bg-white border-gray-200 rounded-bl-none chat-bubble chat-bubble--left"
+              }"
+       style="${minW}">
+    ${replySection}
+    ${nameLine}
+    ${messageContent}
+
+    <div class="mt-1 flex justify-between items-center">
+      <span class="text-[10px] text-gray-500">${formatTime(
+          msg.created_at
+      )}</span>
+    </div>
+
+    <!-- REACTIONS: selalu pojok kanan bawah -->
+    <div class="reactions-float"
+         style="
+           position:absolute;
+           right:-12px;
+           bottom:-12px;
+           display:flex;align-items:center;z-index:3;">
+      ${renderReactionsHTML(msg, "right")}
+    </div>
+  </div>
+</div>`;
+    }
 
     function showReactionToast(messageId, emoji) {
         const el = document.getElementById(`rt-${messageId}`);
@@ -2582,105 +2893,7 @@ function startRecordingTimer() {
     document
         .getElementById("camera-input")
         ?.addEventListener("change", handleFileSelect);
-// ===== Poll Modal =====
-const pollModal  = document.getElementById('poll-modal');
-const pollQ      = document.getElementById('poll-q');
-const pollOptsEl = document.getElementById('poll-opts');
-const pollMulti  = document.getElementById('poll-multi');
 
-function openPollModal() {
-  pollQ.value = "";
-  pollOptsEl.innerHTML = "";
-  addOptRow(); addOptRow(); // WA minimal 2 opsi
-  pollMulti.checked = true;
-
-  pollModal.classList.remove('hidden');
-  pollModal.classList.add('flex');
-  setTimeout(()=>pollQ.focus(), 0);
-}
-function closePollModal() {
-  pollModal.classList.add('hidden');
-  pollModal.classList.remove('flex');
-}
-function addOptRow(value="") {
-  const id = `opt-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
-  const row = document.createElement('div');
-  row.className = "flex items-center gap-2";
-  row.innerHTML = `
-    <input type="text" data-opt class="flex-1 border rounded-lg px-3 py-2 text-sm
-           focus:outline-none focus:ring-1 focus:ring-emerald-500" placeholder="+ Add option" value="${value}">
-    <button type="button" aria-label="Remove" class="shrink-0 text-gray-400 hover:text-red-600">✕</button>
-  `;
-  row.querySelector('button').onclick = () => {
-    // jangan biarkan kurang dari 2 opsi
-    if (pollOptsEl.querySelectorAll('input[data-opt]').length <= 2) return;
-    row.remove();
-  };
-  pollOptsEl.appendChild(row);
-}
-
-document.getElementById('btn-poll')?.addEventListener('click', openPollModal);
-document.getElementById('poll-add')?.addEventListener('click', () => addOptRow());
-document.getElementById('poll-cancel')?.addEventListener('click', closePollModal);
-
-document.getElementById('poll-send')?.addEventListener('click', async () => {
-  const q = (pollQ.value || "").trim();
-  const opts = [...pollOptsEl.querySelectorAll('input[data-opt]')]
-                .map(i => i.value.trim()).filter(Boolean);
-  if (!q) return showError("Question is required");
-  if (opts.length < 2) return showError("At least 2 options");
-
-  try {
-    const res = await fetch("/forum/polls", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json",              // ⬅️ penting
-        "X-Requested-With": "XMLHttpRequest",      // ⬅️ penting (Laravel)
-        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
-      },
-      body: JSON.stringify({ question: q, options: opts, multiple_choice: !!pollMulti.checked }),
-      credentials: "same-origin",
-      redirect: "manual",                          // cegah auto-follow ke HTML
-    });
-
-    const raw = await res.text();                  // ⬅️ parse sebagai teks dulu
-    let data = null;
-    try { data = JSON.parse(raw); } catch (_e) {
-      throw new Error(`Server ${res.status}. Body: ${raw.slice(0,120)}…`);
-    }
-
-    if (!res.ok || data?.status !== "success") {
-      throw new Error(data?.message || `Gagal membuat poll (HTTP ${res.status})`);
-    }
-
-    closePollModal();
-    attachmentMenu?.classList.add("hidden");
-    showSuccess("Poll berhasil dibuat!");
-    loadMessages?.();
-  } catch (e) {
-    console.error(e);
-    showError(e.message || "Gagal membuat poll");
-  }
-});
-
-function getPollFromMsg(msg){
-  // backend kamu bisa mengembalikan di msg.poll / msg.data / msg.attachment_data (string/object)
-  let p = msg?.poll ?? msg?.data ?? msg?.attachment_data ?? null;
-  if (typeof p === "string") { try { p = JSON.parse(p); } catch { p = null; } }
-
-  const id     = p?.id ?? msg.id;
-  const q      = (p?.question || msg?.message || "Poll").toString();
-  const multi  = !!p?.multiple_choice;
-  // opsi bisa ["A","B"] atau [{text:"A", votes:2}, ...]
-  const items  = Array.isArray(p?.options) ? p.options.map(o => (
-    typeof o === "string" ? { text:o, votes:0 } : { text:o?.text ?? "", votes: Number(o?.votes||0) }
-  )) : [];
-  if (Array.isArray(p?.votes)) p.votes.forEach((n,i)=>{ if(items[i]) items[i].votes = Number(n||0); });
-  const total  = items.reduce((a,b)=> a + (Number.isFinite(b.votes)? b.votes:0), 0);
-
-  return { id, question:q, multi, items, total };
-}
 
    // Voice recording controls (SAMAKAN DENGAN HTML)
 document.getElementById('btn-voice-discard')?.addEventListener('click', () => {
@@ -2852,55 +3065,7 @@ document.getElementById('btn-voice-send')?.addEventListener('click', () => {
         .getElementById("cancel-location")
         ?.addEventListener("click", hideLocationModal);
 
-    // === NEW: Poll Creation ===
-    async function createPoll() {
-        const question = prompt("Poll Question:");
-        if (!question || !question.trim()) return;
-
-        const optionsStr = prompt("Poll options (separated by semicolon ;):");
-        if (!optionsStr || !optionsStr.trim()) return;
-
-        const options = optionsStr
-            .split(";")
-            .map((opt) => opt.trim())
-            .filter((opt) => opt);
-        if (options.length < 2) {
-            showError("Poll harus memiliki minimal 2 opsi");
-            return;
-        }
-
-        const multipleChoice = confirm("Allow multiple choice?");
-
-        try {
-            const response = await fetch("/forum/polls", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": document.querySelector(
-                        'meta[name="csrf-token"]'
-                    ).content,
-                },
-                body: JSON.stringify({
-                    question: question.trim(),
-                    options: options,
-                    multiple_choice: multipleChoice,
-                }),
-            });
-
-            const result = await response.json();
-
-            if (result.status === "success") {
-                loadMessages();
-                showSuccess("Poll berhasil dibuat!");
-                attachmentMenu.classList.add("hidden");
-            } else {
-                showError(result.message);
-            }
-        } catch (error) {
-            console.error("Error creating poll:", error);
-            showError("Gagal membuat poll");
-        }
-    }
+    
 
     // === Reply Functionality (keeping your existing structure) ===
     window.setReplyTo = function (messageId, userName, messagePreview) {
@@ -3061,50 +3226,6 @@ document.getElementById('btn-voice-send')?.addEventListener('click', () => {
         await loadMessages();
     }
 
-    // === Vote Poll (keeping your existing structure) ===
-    window.votePoll = async function (pollId) {
-  const wrap = document.getElementById(`poll_${pollId}`);
-  if (!wrap) return;
-
-  const inputs = [...wrap.querySelectorAll('input:checked')];
-  const option_indexes = inputs.map(i => parseInt(i.value)).filter(n => Number.isFinite(n));
-  if (option_indexes.length === 0) {
-    showError("Pilih setidaknya satu opsi");
-    return;
-  }
-
-  try {
-    const res = await fetch(`/forum/polls/${pollId}/vote`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        "X-Requested-With": "XMLHttpRequest",
-        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
-      },
-      body: JSON.stringify({ option_indexes }),
-      credentials: "same-origin",
-      redirect: "manual",
-    });
-
-    const raw = await res.text();
-    let data = null;
-    try { data = JSON.parse(raw); } catch (_e) {
-      throw new Error(`Server ${res.status}. Body: ${raw.slice(0,120)}…`);
-    }
-
-    if (!res.ok || data?.status !== "success") {
-      throw new Error(data?.message || `Vote gagal (HTTP ${res.status})`);
-    }
-
-    showSuccess("Vote berhasil!");
-    loadMessages?.();
-  } catch (e) {
-    console.error(e);
-    showError(e.message || "Vote gagal");
-  }
-};
-
 
     // === Toggle Attachment Menu (keeping your existing structure) ===
     if (attachmentToggle && attachmentMenu) {
@@ -3140,11 +3261,21 @@ document.getElementById('btn-voice-send')?.addEventListener('click', () => {
         return key === getDateKey(Date.now());
     }
 
+/*************  ✨ Windsurf Command 🌟  *************/
+    /**
+     * Checks if the given key represents yesterday's date.
+     * @param {string} key - the date key in the format "YYYY-MM-DD"
+     * @returns {boolean} true if the key represents yesterday's date, false otherwise
+     */
     function isYesterdayKey(key) {
+        // get yesterday's date
         const y = new Date();
         y.setDate(y.getDate() - 1);
+
+        // compare the given key with yesterday's date
         return key === getDateKey(y);
     }
+/*******  458af3f9-c643-4350-80bb-ae5cec403da0  *******/
 
     function daysAgoKey(key) {
         const today = new Date();
@@ -3213,47 +3344,38 @@ document.getElementById('btn-voice-send')?.addEventListener('click', () => {
         if (refreshEl) refreshEl.style.display = "none";
     }
 
-    function showError(message) {
-        // Enhanced notification system
-        const notification = document.createElement("div");
-        notification.className =
-            "fixed top-4 right-4 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg z-50 max-w-sm";
-        notification.innerHTML = `
-                <div class="flex items-center space-x-2">
-                    <span class="text-lg">⚠️</span>
-                    <span class="text-sm">Error: ${message}</span>
-                    <button onclick="this.parentElement.parentElement.remove()" class="ml-2 text-white hover:text-gray-200">✕</button>
-                </div>
-            `;
-        document.body.appendChild(notification);
+function showToast(message, type = "success") {
+  const container = document.getElementById("toast-container");
+  if (!container) return alert(message);
 
-        setTimeout(() => {
-            if (notification.parentElement) {
-                notification.remove();
-            }
-        }, 5000);
-    }
+  const bg =
+    type === "error"
+      ? "bg-red-500"
+      : type === "warn"
+      ? "bg-yellow-500"
+      : "bg-green-600";
+  const icon =
+    type === "error"
+      ? "⚠️"
+      : type === "warn"
+      ? "⚡"
+      : "✅";
 
-    function showSuccess(message) {
-        // Enhanced notification system
-        const notification = document.createElement("div");
-        notification.className =
-            "fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50 max-w-sm";
-        notification.innerHTML = `
-                <div class="flex items-center space-x-2">
-                    <span class="text-lg">✅</span>
-                    <span class="text-sm">${message}</span>
-                    <button onclick="this.parentElement.parentElement.remove()" class="ml-2 text-white hover:text-gray-200">✕</button>
-                </div>
-            `;
-        document.body.appendChild(notification);
+  const toast = document.createElement("div");
+  toast.className = `${bg} text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 animate-fadeIn pointer-events-auto`;
+  toast.innerHTML = `
+    <span class="text-lg">${icon}</span>
+    <span class="text-sm flex-1">${message}</span>
+    <button class="text-white/80 hover:text-white font-bold" onclick="this.parentElement.remove()">✕</button>
+  `;
+  container.appendChild(toast);
 
-        setTimeout(() => {
-            if (notification.parentElement) {
-                notification.remove();
-            }
-        }, 3000);
-    }
+  setTimeout(() => toast.remove(), 4000);
+}
+
+function showError(msg) { showToast(msg, "error"); }
+function showSuccess(msg) { showToast(msg, "success"); }
+function showWarn(msg) { showToast(msg, "warn"); }
 
     // === Initialize (keeping your existing structure) ===
     getCurrentUser();

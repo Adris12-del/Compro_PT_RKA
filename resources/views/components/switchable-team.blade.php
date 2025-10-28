@@ -1,4 +1,4 @@
-@props(['team', 'component' => 'dropdown-link'])
+{{-- @props(['team', 'component' => 'dropdown-link'])
 
 <form method="POST" action="{{ route('current-team.update') }}" x-data>
     @method('PUT')
@@ -18,4 +18,4 @@
             <div class="truncate">{{ $team->name }}</div>
         </div>
     </x-dynamic-component>
-</form>
+</form> --}}

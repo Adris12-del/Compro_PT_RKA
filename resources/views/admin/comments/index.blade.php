@@ -7,85 +7,140 @@
 <div class="space-y-6">
 
     <!-- Header -->
-    <div class="flex items-center justify-between">
-        <h2 class="text-xl font-semibold text-gray-900">Manajemen Komentar</h2>
+    <div class="flex flex-col md:flex-row justify-between md:items-center gap-4">
+        <h2 class="text-2xl font-bold text-gray-800">💬 Kelola Komentar</h2>
     </div>
 
-    <!-- Tabel Komentar -->
+    <!-- Statistik -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="bg-white p-5 rounded-lg shadow flex flex-col">
+        <span class="text-sm text-gray-500">Total Komentar</span>
+        <span class="text-2xl font-bold text-blue-600">{{ $totalComments ?? 0 }}</span>
+    </div>
+    <div class="bg-white p-5 rounded-lg shadow flex flex-col">
+        <span class="text-sm text-gray-500">Komentar Hari Ini</span>
+        <span class="text-2xl font-bold text-green-600">{{ $todayComments ?? 0 }}</span>
+    </div>
+</div>
+
+
+    <!-- Pencarian -->
+    <div class="bg-white p-4 rounded-lg shadow">
+        <form method="GET" action="{{ route('admin.comments.index') }}" 
+              class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <input type="text" name="q" value="{{ request('q') }}"
+                   placeholder="🔍 Cari komentar atau email user..."
+                   class="flex-1 px-4 py-2 border border-gray-300 rounded-md 
+                          focus:ring focus:ring-blue-200 focus:outline-none">
+            <button type="submit" 
+                    class="px-4 py-2 bg-blue-600 text-white rounded-md shadow 
+                           hover:bg-blue-700 transition w-full sm:w-auto">
+                Cari
+            </button>
+        </form>
+    </div>
+
+    <!-- Komentar List -->
     <div class="bg-white shadow rounded-lg overflow-hidden">
-        <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
-                <tr>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Konten</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Artikel</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Aksi</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-200 bg-white">
-                @forelse ($comments as $comment)
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <thead class="bg-gray-50">
                     <tr>
-                        <td class="px-6 py-4 text-sm text-gray-900">
-                            {{ $comment->user->nama_lengkap ?? 'Guest' }}
+                        <th class="px-6 py-3 text-left font-semibold text-gray-600">User</th>
+                        <th class="px-6 py-3 text-left font-semibold text-gray-600">Isi</th>
+                        <th class="px-6 py-3 text-left font-semibold text-gray-600">Artikel</th>
+                        <th class="px-6 py-3 text-right font-semibold text-gray-600">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse($comments as $comment)
+                    <tr>
+                        <!-- User -->
+                        <td class="px-6 py-4 text-gray-800">
+                            <div class="flex items-center gap-2">
+                                <div class="h-8 w-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600">
+                                    {{ strtoupper(substr($comment->user->name ?? 'A',0,1)) }}
+                                </div>
+                                <div>
+                                    <div class="font-medium">{{ $comment->user->name ?? 'Anonim' }}</div>
+                                    <div class="text-xs text-gray-500">{{ $comment->user->email ?? '-' }}</div>
+                                </div>
+                            </div>
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-700">
-                            {{ Str::limit($comment->konten, 50) }}
-                        </td>
-                        <td class="px-6 py-4 text-sm text-gray-700">
-                            {{ $comment->post->judul ?? '-' }}
-                        </td>
-                        <td class="px-6 py-4 text-sm">
-                            @if($comment->status === 'approved')
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                                    Disetujui
-                                </span>
-                            @elseif($comment->status === 'pending')
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                    Pending
-                                </span>
-                            @else
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
-                                    Ditolak
-                                </span>
-                            @endif
-                        </td>
-                        <td class="px-6 py-4 text-sm text-right space-x-2">
-                            @if($comment->status !== 'approved')
-                                <form method="POST" action="{{ route('admin.comments.update', $comment->id) }}" class="inline">
-                                    @csrf
-                                    @method('PUT')
-                                    <input type="hidden" name="status" value="approved">
-                                    <button class="text-green-600 hover:text-green-900">Setujui</button>
-                                </form>
-                            @endif
 
-                            @if($comment->status !== 'rejected')
-                                <form method="POST" action="{{ route('admin.comments.update', $comment->id) }}" class="inline">
-                                    @csrf
-                                    @method('PUT')
-                                    <input type="hidden" name="status" value="rejected">
-                                    <button class="text-yellow-600 hover:text-yellow-900">Tolak</button>
-                                </form>
-                            @endif
+                        <!-- Isi -->
+                        <td class="px-6 py-4 text-gray-700 max-w-xs truncate">
+                            {{ $comment->isi }}
+                        </td>
 
-                            <form method="POST" action="{{ route('admin.comments.destroy', $comment->id) }}" class="inline">
+                        <!-- Artikel -->
+                        <td class="px-6 py-4 text-blue-600">
+                            <a href="{{ route('blog.show', $comment->post->slug) }}" target="_blank" class="hover:underline">
+                                {{ $comment->post->judul }}
+                            </a>
+                        </td>
+
+                        <!-- Aksi -->
+                        <td class="px-6 py-4 text-right space-x-2 whitespace-nowrap">
+                            <form action="{{ route('admin.comments.destroy', $comment->id) }}" method="POST" class="inline">
                                 @csrf
                                 @method('DELETE')
-                                <button class="text-red-600 hover:text-red-900">Hapus</button>
+                                <button type="submit" onclick="return confirm('Hapus komentar ini?')" 
+                                        class="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600 transition">
+                                    Hapus
+                                </button>
                             </form>
                         </td>
                     </tr>
-                @empty
+                    @empty
                     <tr>
-                        <td colspan="5" class="px-6 py-4 text-center text-sm text-gray-500">
-                            Belum ada komentar
+                        <td colspan="4" class="px-6 py-4 text-center text-gray-500">
+                            Belum ada komentar ditemukan.
                         </td>
                     </tr>
-                @endforelse
-            </tbody>
-        </table>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Mobile Cards -->
+        <div class="block md:hidden divide-y divide-gray-200">
+            @forelse($comments as $comment)
+            <div class="p-4">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="h-8 w-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600">
+                        {{ strtoupper(substr($comment->user->name ?? 'A',0,1)) }}
+                    </div>
+                    <div>
+                        <div class="font-medium text-gray-800">{{ $comment->user->name ?? 'Anonim' }}</div>
+                        <div class="text-xs text-gray-500">{{ $comment->user->email ?? '-' }}</div>
+                    </div>
+                </div>
+                <p class="text-gray-700 text-sm mb-2">{{ $comment->isi }}</p>
+                <a href="{{ route('blog.show', $comment->post->slug) }}" target="_blank" class="text-sm text-blue-600 hover:underline">
+                    {{ $comment->post->judul }}
+                </a>
+                <div class="mt-3 text-right">
+                    <form action="{{ route('admin.comments.destroy', $comment->id) }}" method="POST" class="inline">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" onclick="return confirm('Hapus komentar ini?')" 
+                                class="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600 transition">
+                            Hapus
+                        </button>
+                    </form>
+                </div>
+            </div>
+            @empty
+            <p class="text-gray-500 text-center py-4">Belum ada komentar ditemukan.</p>
+            @endforelse
+        </div>
     </div>
 
+    <!-- Pagination -->
+    <div class="mt-4">
+        {{ $comments->links() }}
+    </div>
 </div>
 @endsection

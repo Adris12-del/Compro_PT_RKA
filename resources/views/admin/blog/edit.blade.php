@@ -70,7 +70,7 @@
             <div class="pt-4 flex items-center gap-3">
                 <button type="submit" 
                         class="px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white font-semibold rounded-lg shadow-lg hover:from-green-700 hover:to-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-all duration-200">
-                    Update Artikel
+                    Edit Artikel
                 </button>
 
                 <a href="{{ route('admin.blog.index') }}" 

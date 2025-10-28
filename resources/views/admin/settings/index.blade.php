@@ -15,9 +15,10 @@
         @endif
 
         {{-- pakai resource: settings.update BUTUH param, kita kasih dummy id=1 --}}
-        <form action="{{ route('admin.settings.update', 1) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
-            @csrf
-            @method('PUT')
+      <form action="{{ route('admin.settings.update') }}" method="POST" enctype="multipart/form-data">
+    @csrf
+    @method('PUT')
+
 
             <div>
                 <label class="block text-sm font-medium text-gray-700">Nama Website</label>

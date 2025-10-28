@@ -3,50 +3,106 @@
 namespace App\Http\Controllers;
 
 use App\Models\BlogPost;
+use App\Models\BlogView;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\View\View;
 
 class BlogController extends Controller
 {
-    public function list(Request $request)
+    public function index(Request $request): View
     {
-        $query = BlogPost::query();
+        return $this->list($request);
+    }
 
+    public function list(Request $request): View
+    {
+        $query = BlogPost::query()
+            ->with(['author', 'category'])
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now());
+
+        // Search: ?q=
+        if ($q = trim($request->get('q', ''))) {
+            $query->where(function ($s) use ($q) {
+                $s->where('judul', 'like', "%{$q}%")
+                    ->orWhere('excerpt', 'like', "%{$q}%")
+                    ->orWhere('isi', 'like', "%{$q}%");
+            });
+        }
+
+        // Filter kategori: ?kategori=slug
+        if ($cat = $request->get('kategori')) {
+            $query->whereHas('category', fn($c) => $c->where('slug', $cat));
+        }
+
+        $query->withCount('comments');
+
+        // Sort: ?sort=terlama|populer|banyak-komentar|terbaru(default)
         switch ($request->get('sort')) {
             case 'terlama':
                 $query->orderBy('published_at', 'asc');
                 break;
             case 'populer':
-                $query->withCount('comments')->orderBy('comments_count', 'desc');
+                $query->orderBy('views_count', 'desc');
+                break;
+            case 'banyak-komentar':
+                $query->orderBy('comments_count', 'desc');
                 break;
             default:
                 $query->orderBy('published_at', 'desc');
         }
 
-        $posts = $query->paginate(6);
+        $posts = $query->paginate(6)->withQueryString();
+
         return view('sections.blog-list', compact('posts'));
     }
 
-    public function index()
+    public function show(string $slug): View
     {
-        $posts = BlogPost::latest('published_at')->paginate(5);
-        return view('sections.blog-index', compact('posts')); // ✅ ubah ke view user
-    }
-
-    public function show($slug)
-    {
-        $post = BlogPost::with(['author', 'comments.user'])
+        $post = BlogPost::with(['author', 'comments.user', 'category'])
             ->where('slug', $slug)
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now())
             ->firstOrFail();
 
-        // Ambil artikel lain untuk sidebar "Berita Lainnya"
+        // Catat view unik (throttle 6 jam per session+IP)
+        if (!request()->session()->isStarted()) {
+            request()->session()->start();
+        }
+
+        $sessionId = request()->session()->getId();
+        $key = "pv:{$post->id}:{$sessionId}:" . request()->ip();
+
+        Cache::remember($key, now()->addHours(6), function () use ($post) {
+            BlogView::create([
+                'blog_post_id' => $post->id,
+                'user_id' => optional(Auth::user())->id,
+                'session_id' => session()->getId(),
+                'ip' => request()->ip(),
+                'user_agent' => substr((string) request()->userAgent(), 0, 255),
+                'viewed_at' => now(),
+            ]);
+
+            // (Opsional) Increment views_count jika kolom ada
+            if (Schema::hasColumn('blog_posts', 'views_count')) {
+                $post->increment('views_count');
+            }
+
+            return true;
+        });
+
         $relatedPosts = BlogPost::where('id', '!=', $post->id)
-            ->latest()
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now())
+            ->latest('published_at')
             ->take(4)
             ->get();
 
         return view('sections.blog-show', compact('post', 'relatedPosts'));
     }
-
 
     public function storeComment(Request $request, BlogPost $post)
     {
@@ -55,7 +111,7 @@ class BlogController extends Controller
         ]);
 
         $post->comments()->create([
-            'user_id' => auth()->id(),
+            'user_id' => Auth::id(),
             'isi' => $request->comment,
         ]);
 

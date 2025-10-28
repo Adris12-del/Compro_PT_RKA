@@ -18,8 +18,8 @@ class ModeratorMiddleware
 
         $user = Auth::user();
 
-        // Check if user has role_id = 1 (admin) OR role_id = 2 (moderator)
-        if (!in_array($user->role_id, [1, 2])) {
+
+        if (!in_array($user->role_id, [1,2, 3])) {
             abort(403, 'Akses ditolak. Hanya moderator/admin yang diizinkan.');
         }
 

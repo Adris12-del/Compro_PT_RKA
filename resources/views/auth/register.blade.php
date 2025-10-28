@@ -6,8 +6,8 @@
                 <div class="mx-auto h-16 w-16 flex items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 shadow-lg">
                     <x-authentication-card-logo class="w-8 h-8 text-white" />
                 </div>
-                <h2 class="mt-6 text-3xl font-bold text-gray-900">Create your account</h2>
-                <p class="mt-2 text-sm text-gray-600">Join us and get started today</p>
+                <h2 class="mt-6 text-3xl font-bold text-gray-900">Buat akun Anda</h2>
+                <p class="mt-2 text-sm text-gray-600">Bergabung dan mulai sekarang</p>
             </div>
 
             <!-- Main Form Card -->
@@ -19,7 +19,7 @@
 
                     <!-- Name Field -->
                     <div class="space-y-2">
-                        <x-label for="name" value="{{ __('Full Name') }}" class="text-sm font-semibold text-gray-700" />
+                        <x-label for="name" value="{{ __('Nama Lengkap') }}" class="text-sm font-semibold text-gray-700" />
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -33,13 +33,13 @@
                                      :value="old('name')" 
                                      required autofocus 
                                      autocomplete="name"
-                                     placeholder="Enter your full name" />
+                                     placeholder="Masukkan nama lengkap" />
                         </div>
                     </div>
 
                     <!-- Email Field -->
                     <div class="space-y-2">
-                        <x-label for="email" value="{{ __('Email address') }}" class="text-sm font-semibold text-gray-700" />
+                        <x-label for="email" value="{{ __('Alamat Email') }}" class="text-sm font-semibold text-gray-700" />
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -53,13 +53,13 @@
                                      :value="old('email')" 
                                      required 
                                      autocomplete="username"
-                                     placeholder="Enter your email" />
+                                     placeholder="Masukkan alamat email" />
                         </div>
                     </div>
 
                     <!-- Password Field -->
                     <div class="space-y-2">
-                        <x-label for="password" value="{{ __('Password') }}" class="text-sm font-semibold text-gray-700" />
+                        <x-label for="password" value="{{ __('Kata Sandi') }}" class="text-sm font-semibold text-gray-700" />
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -72,7 +72,7 @@
                                      name="password" 
                                      required 
                                      autocomplete="new-password"
-                                     placeholder="Create a password" />
+                                     placeholder="Buat kata sandi" />
 
                             <!-- Password Toggle -->
                             <button type="button" 
@@ -87,11 +87,12 @@
                                 </svg>
                             </button>
                         </div>
+                        <div id="password-strength" class="mt-1 text-xs text-gray-500 hidden"></div>
                     </div>
 
                     <!-- Confirm Password Field -->
                     <div class="space-y-2">
-                        <x-label for="password_confirmation" value="{{ __('Confirm Password') }}" class="text-sm font-semibold text-gray-700" />
+                        <x-label for="password_confirmation" value="{{ __('Konfirmasi Kata Sandi') }}" class="text-sm font-semibold text-gray-700" />
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -104,7 +105,7 @@
                                      name="password_confirmation" 
                                      required 
                                      autocomplete="new-password"
-                                     placeholder="Confirm your password" />
+                                     placeholder="Konfirmasi kata sandi Anda" />
 
                             <!-- Confirm Password Toggle -->
                             <button type="button" 
@@ -119,6 +120,7 @@
                                 </svg>
                             </button>
                         </div>
+                        <div id="password-match" class="mt-1 text-xs hidden"></div>
                     </div>
 
                     <!-- Terms and Privacy Policy -->
@@ -130,9 +132,9 @@
                                            required 
                                            class="mt-1 h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 focus:ring-2" />
                                 <div class="text-sm text-gray-600 leading-relaxed">
-                                    {!! __('I agree to the :terms_of_service and :privacy_policy', [
-                                            'terms_of_service' => '<a target="_blank" href="'.route('terms.show').'" class="font-medium text-blue-600 hover:text-blue-500 focus:outline-none focus:underline transition-colors duration-200">'.__('Terms of Service').'</a>',
-                                            'privacy_policy' => '<a target="_blank" href="'.route('policy.show').'" class="font-medium text-blue-600 hover:text-blue-500 focus:outline-none focus:underline transition-colors duration-200">'.__('Privacy Policy').'</a>',
+                                    {!! __('Saya menyetujui :terms_of_service dan :privacy_policy', [
+                                            'terms_of_service' => '<a target="_blank" href="'.route('terms.show').'" class="font-medium text-blue-600 hover:text-blue-500 focus:outline-none focus:underline transition-colors duration-200">'.__('Ketentuan Layanan').'</a>',
+                                            'privacy_policy' => '<a target="_blank" href="'.route('policy.show').'" class="font-medium text-blue-600 hover:text-blue-500 focus:outline-none focus:underline transition-colors duration-200">'.__('Kebijakan Privasi').'</a>',
                                     ]) !!}
                                 </div>
                             </div>
@@ -148,7 +150,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                                 </svg>
                             </span>
-                            {{ __('Create Account') }}
+                            {{ __('Buat Akun') }}
                         </button>
                     </div>
                 </form>
@@ -157,139 +159,139 @@
             <!-- Footer Section -->
             <div class="text-center">
                 <p class="text-sm text-gray-600">
-                    Already have an account?
+                    Sudah punya akun?
                     <a href="{{ route('login') }}"
                        class="font-semibold text-blue-600 hover:text-blue-500 focus:outline-none focus:underline transition-colors duration-200">
-                        {{ __('Sign in here') }}
+                        {{ __('Masuk di sini') }}
                     </a>
                 </p>
             </div>
         </div>
     </div>
+
+    <script>
+        function togglePassword(fieldId, eyeOpenId, eyeClosedId) {
+            const passwordField = document.getElementById(fieldId);
+            const eyeOpen = document.getElementById(eyeOpenId);
+            const eyeClosed = document.getElementById(eyeClosedId);
+            
+            if (passwordField.type === 'password') {
+                passwordField.type = 'text';
+                eyeOpen.classList.add('hidden');
+                eyeClosed.classList.remove('hidden');
+            } else {
+                passwordField.type = 'password';
+                eyeOpen.classList.remove('hidden');
+                eyeClosed.classList.add('hidden');
+            }
+        }
+
+        // Enhanced interactions
+        document.addEventListener('DOMContentLoaded', function() {
+            // Enhanced focus effects for inputs
+            const inputs = document.querySelectorAll('input[type="text"], input[type="email"], input[type="password"]');
+            
+            inputs.forEach(input => {
+                input.addEventListener('focus', function() {
+                    this.closest('.space-y-2').classList.add('ring-2', 'ring-blue-200', 'rounded-lg', 'p-1');
+                });
+                
+                input.addEventListener('blur', function() {
+                    this.closest('.space-y-2').classList.remove('ring-2', 'ring-blue-200', 'rounded-lg', 'p-1');
+                });
+            });
+            
+            // Password strength indicator
+            const passwordField = document.getElementById('password');
+            const strengthIndicator = document.getElementById('password-strength');
+            
+            passwordField.addEventListener('input', function() {
+                const password = this.value;
+                let strength = 0;
+                let feedback = [];
+                
+                if (password.length >= 8) strength++;
+                else feedback.push('minimal 8 karakter');
+                
+                if (/[A-Z]/.test(password)) strength++;
+                else feedback.push('huruf kapital');
+                
+                if (/[a-z]/.test(password)) strength++;
+                else feedback.push('huruf kecil');
+                
+                if (/[0-9]/.test(password)) strength++;
+                else feedback.push('angka');
+                
+                if (/[^A-Za-z0-9]/.test(password)) strength++;
+                else feedback.push('karakter khusus');
+                
+                const strengthText = ['Sangat Lemah', 'Lemah', 'Cukup', 'Baik', 'Kuat'][strength];
+                const strengthColors = ['text-red-500', 'text-orange-500', 'text-yellow-500', 'text-blue-500', 'text-green-500'];
+                
+                if (password.length === 0) {
+                    strengthIndicator.textContent = '';
+                    strengthIndicator.classList.add('hidden');
+                } else {
+                    strengthIndicator.classList.remove('hidden');
+                    strengthIndicator.className = `mt-1 text-xs ${strengthColors[strength] || 'text-gray-500'}`;
+                    
+                    if (strength < 3) {
+                        strengthIndicator.textContent = `Kekuatan kata sandi: ${strengthText}. Tambahkan: ${feedback.slice(0, 2).join(', ')}`;
+                    } else {
+                        strengthIndicator.textContent = `Kekuatan kata sandi: ${strengthText}`;
+                    }
+                }
+            });
+            
+            // Password match indicator
+            const confirmPasswordField = document.getElementById('password_confirmation');
+            const matchIndicator = document.getElementById('password-match');
+            
+            function checkPasswordMatch() {
+                const password = passwordField.value;
+                const confirmPassword = confirmPasswordField.value;
+                
+                if (confirmPassword.length === 0) {
+                    matchIndicator.textContent = '';
+                    matchIndicator.classList.add('hidden');
+                    return;
+                }
+                
+                matchIndicator.classList.remove('hidden');
+                
+                if (password === confirmPassword) {
+                    matchIndicator.className = 'mt-1 text-xs text-green-500';
+                    matchIndicator.textContent = '✓ Kata sandi cocok';
+                } else {
+                    matchIndicator.className = 'mt-1 text-xs text-red-500';
+                    matchIndicator.textContent = '✗ Kata sandi tidak cocok';
+                }
+            }
+            
+            confirmPasswordField.addEventListener('input', checkPasswordMatch);
+            passwordField.addEventListener('input', checkPasswordMatch);
+            
+            // Loading state for register button
+            const form = document.querySelector('form');
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalBtnText = submitBtn.innerHTML;
+            
+            form.addEventListener('submit', function() {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = `
+                    <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Membuat Akun...
+                `;
+                
+                // Note: In real app, remove timeout and handle via backend response
+                setTimeout(() => {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnText;
+                }, 5000);
+            });
+        });
+    </script>
 </x-guest-layout>
-
-<script>
-function togglePassword(fieldId, eyeOpenId, eyeClosedId) {
-    const passwordField = document.getElementById(fieldId);
-    const eyeOpen = document.getElementById(eyeOpenId);
-    const eyeClosed = document.getElementById(eyeClosedId);
-    
-    if (passwordField.type === 'password') {
-        passwordField.type = 'text';
-        eyeOpen.classList.add('hidden');
-        eyeClosed.classList.remove('hidden');
-    } else {
-        passwordField.type = 'password';
-        eyeOpen.classList.remove('hidden');
-        eyeClosed.classList.add('hidden');
-    }
-}
-
-// Enhanced interactions
-document.addEventListener('DOMContentLoaded', function() {
-    // Enhanced focus effects for inputs
-    const inputs = document.querySelectorAll('input[type="text"], input[type="email"], input[type="password"]');
-    
-    inputs.forEach(input => {
-        input.addEventListener('focus', function() {
-            this.parentElement.classList.add('ring-2', 'ring-blue-200');
-        });
-        
-        input.addEventListener('blur', function() {
-            this.parentElement.classList.remove('ring-2', 'ring-blue-200');
-        });
-    });
-    
-    // Password strength indicator
-    const passwordField = document.getElementById('password');
-    const confirmPasswordField = document.getElementById('password_confirmation');
-    
-    // Add password strength indicator
-    const strengthIndicator = document.createElement('div');
-    strengthIndicator.className = 'mt-2 text-xs text-gray-500';
-    strengthIndicator.id = 'password-strength';
-    passwordField.parentElement.appendChild(strengthIndicator);
-    
-    passwordField.addEventListener('input', function() {
-        const password = this.value;
-        let strength = 0;
-        let feedback = [];
-        
-        if (password.length >= 8) strength++;
-        else feedback.push('at least 8 characters');
-        
-        if (/[A-Z]/.test(password)) strength++;
-        else feedback.push('uppercase letter');
-        
-        if (/[a-z]/.test(password)) strength++;
-        else feedback.push('lowercase letter');
-        
-        if (/[0-9]/.test(password)) strength++;
-        else feedback.push('number');
-        
-        if (/[^A-Za-z0-9]/.test(password)) strength++;
-        else feedback.push('special character');
-        
-        const strengthText = ['Very Weak', 'Weak', 'Fair', 'Good', 'Strong'][strength];
-        const strengthColors = ['text-red-500', 'text-orange-500', 'text-yellow-500', 'text-blue-500', 'text-green-500'];
-        
-        strengthIndicator.className = `mt-2 text-xs ${strengthColors[strength]}`;
-        
-        if (password.length === 0) {
-            strengthIndicator.textContent = '';
-        } else if (strength < 3) {
-            strengthIndicator.textContent = `Password strength: ${strengthText}. Add: ${feedback.slice(0, 2).join(', ')}`;
-        } else {
-            strengthIndicator.textContent = `Password strength: ${strengthText}`;
-        }
-    });
-    
-    // Password match indicator
-    const matchIndicator = document.createElement('div');
-    matchIndicator.className = 'mt-2 text-xs';
-    matchIndicator.id = 'password-match';
-    confirmPasswordField.parentElement.appendChild(matchIndicator);
-    
-    function checkPasswordMatch() {
-        const password = passwordField.value;
-        const confirmPassword = confirmPasswordField.value;
-        
-        if (confirmPassword.length === 0) {
-            matchIndicator.textContent = '';
-            return;
-        }
-        
-        if (password === confirmPassword) {
-            matchIndicator.className = 'mt-2 text-xs text-green-500';
-            matchIndicator.textContent = '✓ Passwords match';
-        } else {
-            matchIndicator.className = 'mt-2 text-xs text-red-500';
-            matchIndicator.textContent = '✗ Passwords do not match';
-        }
-    }
-    
-    confirmPasswordField.addEventListener('input', checkPasswordMatch);
-    passwordField.addEventListener('input', checkPasswordMatch);
-    
-    // Loading state for register button
-    const form = document.querySelector('form');
-    const submitBtn = form.querySelector('button[type="submit"]');
-    const originalBtnText = submitBtn.innerHTML;
-    
-    form.addEventListener('submit', function() {
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = `
-            <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            Creating Account...
-        `;
-        
-        setTimeout(() => {
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = originalBtnText;
-        }, 5000);
-    });
-});
-</script>   

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\BlogComment;
 use Illuminate\Http\Request;
 
 class CommentController extends Controller
@@ -10,9 +11,25 @@ class CommentController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        //
+        $query = BlogComment::with(['user', 'post'])->latest();
+
+        if ($search = $request->q) {
+            $query->where('isi', 'like', "%{$search}%")
+                ->orWhereHas('user', function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+        }
+
+        $comments = $query->paginate(10);
+
+        return view('admin.comments.index', [
+            'comments' => $comments,
+            'totalComments' => BlogComment::count(),
+            'todayComments' => BlogComment::whereDate('created_at', today())->count(),
+        ]);
     }
 
     /**

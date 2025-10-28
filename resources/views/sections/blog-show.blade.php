@@ -117,8 +117,11 @@
                     </div>
                     <div class="flex-1 min-w-0">
                         <div class="flex flex-col sm:flex-row sm:items-center sm:space-x-2 mb-1">
-                            <h4 class="font-medium text-gray-900 text-sm sm:text-base">{{ $comment->user->nama_lengkap ?? 'Anonim' }}</h4>
-                            <span class="text-xs sm:text-sm text-gray-500">{{ $comment->created_at->diffForHumans() }}</span>
+                           <h4 class="font-medium text-gray-900 text-sm sm:text-base">
+    {{ \App\Helpers\StringHelper::maskName($comment->user->name ?? '') }}
+</h4>
+
+
                         </div>
                         <p class="text-gray-700 text-sm sm:text-base break-words">{{ $comment->isi }}</p>
                     </div>

@@ -5,6 +5,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class BlogPost extends Model
 {
+
+    // app/Models/BlogPost.php (tambahkan)
+    public function views()
+    {
+        return $this->hasMany(\App\Models\BlogView::class, 'blog_post_id');
+    }
+
     protected $fillable = [
         'judul',
         'slug',
